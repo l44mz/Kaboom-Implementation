@@ -9,7 +9,7 @@ import '../../../core/theme/app_theme.dart';
 /// The Home screen timer: a clock face the user drags to pick the minutes.
 ///
 /// One full turn is 60 minutes, like a real clock. The value snaps every 5 minutes
-/// (5, 10, ... 60), so it is easy to land on a number with a finger.
+/// (10, 15, ... 60), so it is easy to land on a number with a finger.
 /// Drag the white knob around the ring, or tap a spot on the ring to jump there.
 class DurationDial extends StatefulWidget {
   const DurationDial({
@@ -25,7 +25,7 @@ class DurationDial extends StatefulWidget {
   /// false while a session is starting, so the time can't change under the user.
   final bool enabled;
 
-  static const minMinutes = 5;
+  static const minMinutes = 10;
   static const maxMinutes = 60;
   static const step = 5;
   static const size = 260.0;
