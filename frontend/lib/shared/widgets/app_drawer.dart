@@ -9,6 +9,21 @@ import '../../core/theme/app_theme.dart';
 import '../controllers/user_controller.dart';
 import '../models/user.dart';
 
+/// How long the menu takes to slide shut (Flutter's drawer closes in about 250 ms).
+const menuCloseTime = Duration(milliseconds: 250);
+
+/// Closes the menu first, then changes the page, so the two animations don't
+/// play on top of each other (that felt jumpy).
+Future<void> closeMenuThen(
+  BuildContext context,
+  void Function(GoRouter router) go,
+) async {
+  final router = GoRouter.of(context); // read it before the menu closes
+  Navigator.of(context).pop();
+  await Future<void>.delayed(menuCloseTime);
+  go(router);
+}
+
 /// The side menu (Figma "Menu Open").
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -41,11 +56,10 @@ class AppDrawer extends StatelessWidget {
                     child: FilledButton.icon(
                       // Before: only closed the menu, so on any other page nothing happened.
                       // Now: close the menu and go Home, where you pick the time and start.
-                      onPressed: () {
-                        final router = GoRouter.of(context); // read it before the menu closes
-                        Navigator.of(context).pop();
-                        router.go(AppRoutes.home);
-                      },
+                      onPressed: () => closeMenuThen(
+                        context,
+                        (router) => router.go(AppRoutes.home),
+                      ),
                       icon: const Icon(Icons.play_arrow_outlined),
                       label: const Text('Start Session'),
                       style: FilledButton.styleFrom(
@@ -212,11 +226,7 @@ class _MenuItem extends StatelessWidget {
       leading: Icon(icon, color: AppColors.textMuted),
       title: Text(label),
       trailing: const Icon(Icons.chevron_right, color: AppColors.textMuted),
-      onTap: () {
-        final router = GoRouter.of(context);
-        Navigator.of(context).pop();
-        router.push(route);
-      },
+      onTap: () => closeMenuThen(context, (router) => router.push(route)),
     );
   }
 }
