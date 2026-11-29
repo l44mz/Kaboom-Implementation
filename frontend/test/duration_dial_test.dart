@@ -39,28 +39,34 @@ class _HostState extends State<_Host> {
 void main() {
   group('minutesAt', () {
     test('the clock positions give 15, 30 and 45 minutes', () {
-      expect(DurationDial.minutesAt(onRing(15), previous: 5), 15);
-      expect(DurationDial.minutesAt(onRing(30), previous: 5), 30);
-      expect(DurationDial.minutesAt(onRing(45), previous: 5), 45);
+      expect(DurationDial.minutesAt(onRing(15), previous: 10), 15);
+      expect(DurationDial.minutesAt(onRing(30), previous: 10), 30);
+      expect(DurationDial.minutesAt(onRing(45), previous: 10), 45);
     });
 
     test('snaps to the nearest 5 minutes', () {
-      expect(DurationDial.minutesAt(onRing(22), previous: 5), 20);
-      expect(DurationDial.minutesAt(onRing(23), previous: 5), 25);
+      expect(DurationDial.minutesAt(onRing(22), previous: 10), 20);
+      expect(DurationDial.minutesAt(onRing(23), previous: 10), 25);
     });
 
-    test('12 o\'clock is 60 coming from a long time, 5 from a short one', () {
+    test('12 o\'clock is 60 coming from a long time, 10 from a short one', () {
       expect(DurationDial.minutesAt(onRing(0), previous: 50), 60);
-      expect(DurationDial.minutesAt(onRing(0), previous: 10), 5);
+      expect(DurationDial.minutesAt(onRing(0), previous: 10), 10);
     });
 
     test('dragging past 12 o\'clock stops at the end instead of wrapping', () {
       expect(DurationDial.minutesAt(onRing(5), previous: 55, dragging: true), 60);
-      expect(DurationDial.minutesAt(onRing(55), previous: 5, dragging: true), 5);
+      expect(DurationDial.minutesAt(onRing(55), previous: 10, dragging: true), 10);
     });
 
     test('a tap can still jump across the clock', () {
-      expect(DurationDial.minutesAt(onRing(5), previous: 55), 5);
+      expect(DurationDial.minutesAt(onRing(10), previous: 55), 10);
+    });
+
+    test('the shortest time is 10 minutes', () {
+      expect(DurationDial.minMinutes, 10);
+      // The 5 minute spot on the clock now gives 10.
+      expect(DurationDial.minutesAt(onRing(5), previous: 20), 10);
     });
 
     test('a touch in the middle changes nothing', () {

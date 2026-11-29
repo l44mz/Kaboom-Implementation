@@ -153,7 +153,7 @@ class _HomeScreenState extends State<HomeScreen> {
             flex: 4,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              // Drag the knob around the clock to pick the minutes (5 to 60).
+              // Drag the knob around the clock to pick the minutes (10 to 60).
               child: DurationDial(
                 minutes: _minutes,
                 enabled: !_isStarting,
