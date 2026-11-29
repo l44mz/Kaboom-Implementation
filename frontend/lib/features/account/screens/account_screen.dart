@@ -212,15 +212,10 @@ class _AccountScreenState extends State<AccountScreen> {
           ],
         ),
 
-        // Profile
+        // Profile (name and email are edited with the Edit button at the top)
         const SettingsLabel('Profile'),
         SettingsGroup(
           children: [
-            SettingsRow(
-              icon: Icons.edit_outlined,
-              title: 'Edit profile',
-              onTap: _editProfile,
-            ),
             SettingsRow(
               icon: Icons.lock_outline,
               title: 'Change password',
