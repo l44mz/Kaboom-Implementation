@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../shared/controllers/language_controller.dart';
 import '../../../shared/controllers/user_controller.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../../../shared/widgets/error_view.dart';
@@ -56,10 +57,10 @@ class _AccountScreenState extends State<AccountScreen> {
     if (emailChanged) {
       await _controller.logout();
       if (!mounted) return;
-      showAppSnackBar(context, 'Email changed. Please log in with your new email.');
+      showAppSnackBar(context, 'Email changed. Please log in with your new email.'.tr);
       context.go(AppRoutes.login);
     } else {
-      showAppSnackBar(context, 'Profile updated.');
+      showAppSnackBar(context, 'Profile updated.'.tr);
     }
   }
 
@@ -68,7 +69,7 @@ class _AccountScreenState extends State<AccountScreen> {
       context,
       onSave: _controller.changePassword,
     );
-    if (saved && mounted) showAppSnackBar(context, 'Password changed.');
+    if (saved && mounted) showAppSnackBar(context, 'Password changed.'.tr);
   }
 
   Future<void> _logout() async {
@@ -80,8 +81,8 @@ class _AccountScreenState extends State<AccountScreen> {
   /// 64800 → "18h", 2700 → "45m", null → "–"
   static String _focusHours(int? seconds) {
     if (seconds == null) return '–';
-    if (seconds < 3600) return '${seconds ~/ 60}m';
-    return '${(seconds / 3600).round()}h';
+    if (seconds < 3600) return '@minutesm'.trParams({'minutes': '${seconds ~/ 60}'});
+    return '@hoursh'.trParams({'hours': '${(seconds / 3600).round()}'});
   }
 
   @override
@@ -95,9 +96,9 @@ class _AccountScreenState extends State<AccountScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 const PageHeader(showMenu: false),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(8, 4, 8, 16),
-                  child: PageTitle('My Account'),
+                  child: PageTitle('My Account'.tr),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -174,7 +175,7 @@ class _AccountScreenState extends State<AccountScreen> {
                   shape: const StadiumBorder(),
                   visualDensity: VisualDensity.compact,
                 ),
-                child: const Text('Edit'),
+                child: Text('Edit'.tr),
               ),
             ],
           ),
@@ -187,7 +188,7 @@ class _AccountScreenState extends State<AccountScreen> {
             Expanded(
               child: StatBox(
                 value: '${user.coins}',
-                label: 'Coins',
+                label: 'Coins'.tr,
                 valueColor: AppColors.coin,
                 centered: true,
               ),
@@ -196,7 +197,7 @@ class _AccountScreenState extends State<AccountScreen> {
             Expanded(
               child: StatBox(
                 value: _controller.sessionCount.value?.toString() ?? '–',
-                label: 'Sessions',
+                label: 'Sessions'.tr,
                 centered: true,
               ),
             ),
@@ -204,7 +205,7 @@ class _AccountScreenState extends State<AccountScreen> {
             Expanded(
               child: StatBox(
                 value: _focusHours(_controller.focusSeconds.value),
-                label: 'Focus hours',
+                label: 'Focus hours'.tr,
                 valueColor: _connectedColor,
                 centered: true,
               ),
@@ -213,29 +214,29 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
 
         // Profile (name and email are edited with the Edit button at the top)
-        const SettingsLabel('Profile'),
+        SettingsLabel('Profile'.tr),
         SettingsGroup(
           children: [
             SettingsRow(
               icon: Icons.lock_outline,
-              title: 'Change password',
+              title: 'Change password'.tr,
               onTap: _changePassword,
             ),
           ],
         ),
 
         // Robot
-        const SettingsLabel('Robot'),
+        SettingsLabel('Robot'.tr),
         SettingsGroup(
           children: [
             SettingsRow(
               icon: Icons.smart_toy_outlined,
-              title: robot?.name ?? 'No robot yet',
+              title: robot?.name ?? 'No robot yet'.tr,
               value: robot == null
-                  ? 'Connect'
+                  ? 'Connect'.tr
                   : robot.connected
-                      ? 'Connected'
-                      : 'Offline',
+                      ? 'Connected'.tr
+                      : 'Offline'.tr,
               valueColor: robot?.connected ?? false ? _connectedColor : AppColors.textMuted,
               onTap: () async {
                 // Connect Robot answers true when a robot was added: show it here.
@@ -247,12 +248,12 @@ class _AccountScreenState extends State<AccountScreen> {
         ),
 
         // Preferences
-        const SettingsLabel('Preferences'),
+        SettingsLabel('Preferences'.tr),
         SettingsGroup(
           children: [
             SettingsRow(
               icon: Icons.notifications_none,
-              title: 'Notifications',
+              title: 'Notifications'.tr,
               trailing: Switch(
                 value: _controller.notificationsOn.value,
                 onChanged: _controller.setNotifications,
@@ -261,12 +262,10 @@ class _AccountScreenState extends State<AccountScreen> {
             ),
             SettingsRow(
               icon: Icons.language,
-              title: 'Language',
-              value: 'English',
-              onTap: () => showAppSnackBar(
-                context,
-                'Only English for now. Arabic is coming soon.',
-              ),
+              title: 'Language'.tr,
+              // Shows the current language; tapping switches English <-> Arabic.
+              value: LanguageController.to.isArabic ? 'العربية' : 'English',
+              onTap: () => LanguageController.to.toggle(),
             ),
           ],
         ),
@@ -276,7 +275,7 @@ class _AccountScreenState extends State<AccountScreen> {
         OutlinedButton.icon(
           onPressed: _logout,
           icon: const Icon(Icons.logout),
-          label: const Text('Log out', style: TextStyle(fontWeight: FontWeight.w600)),
+          label: Text('Log out'.tr, style: TextStyle(fontWeight: FontWeight.w600)),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.away,
             side: const BorderSide(color: AppColors.away, width: 1.5),

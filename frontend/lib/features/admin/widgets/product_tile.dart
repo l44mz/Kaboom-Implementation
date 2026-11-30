@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -66,8 +67,8 @@ class ProductTile extends StatelessWidget {
                       style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
                     ),
                     if (product.price == 0)
-                      const Text(
-                        'Free',
+                      Text(
+                        'Free'.tr,
                         style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                       )
                     else ...[
@@ -97,7 +98,7 @@ class ProductTile extends StatelessWidget {
 
           // Visible / Hidden chip (tap to switch)
           Tooltip(
-            message: visible ? 'Hide from store' : 'Show in store',
+            message: (visible ? 'Hide from store' : 'Show in store').tr,
             child: Material(
               color: Colors.transparent,
               child: InkWell(
@@ -112,7 +113,7 @@ class ProductTile extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    visible ? 'Visible' : 'Hidden',
+                    (visible ? 'Visible' : 'Hidden').tr,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -126,7 +127,7 @@ class ProductTile extends StatelessWidget {
 
           // Edit
           IconButton(
-            tooltip: 'Edit product',
+            tooltip: 'Edit product'.tr,
             icon: const Icon(Icons.edit_outlined, color: AppColors.textMuted),
             onPressed: onEdit,
           ),

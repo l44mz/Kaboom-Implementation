@@ -26,16 +26,16 @@ class AuthController extends GetxController {
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Please enter your name';
-    if (name.length > 100) return 'Name must be 100 characters or less';
+    if (name.isEmpty) return 'Please enter your name'.tr;
+    if (name.length > 100) return 'Name must be 100 characters or less'.tr;
     return null;
   }
 
   static String? validateEmail(String? value) {
     final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Please enter your email';
+    if (email.isEmpty) return 'Please enter your email'.tr;
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      return 'Please enter a valid email';
+      return 'Please enter a valid email'.tr;
     }
     return null;
   }
@@ -46,22 +46,22 @@ class AuthController extends GetxController {
   /// a symbol from @#\$%^&+=()!*_- and no spaces.
   static String? validateNewPassword(String? value) {
     final password = value ?? '';
-    if (password.isEmpty) return 'Please enter a password';
-    if (password.length < 12) return 'Password must be at least 12 characters';
-    if (password.length > 64) return 'Password must be 64 characters or less';
-    if (RegExp(r'\s').hasMatch(password)) return 'Password can\'t contain spaces';
-    if (!RegExp(r'[a-z]').hasMatch(password)) return 'Add a lowercase letter';
-    if (!RegExp(r'[A-Z]').hasMatch(password)) return 'Add a capital letter';
-    if (!RegExp(r'\d').hasMatch(password)) return 'Add a number';
+    if (password.isEmpty) return 'Please enter a password'.tr;
+    if (password.length < 12) return 'Password must be at least 12 characters'.tr;
+    if (password.length > 64) return 'Password must be 64 characters or less'.tr;
+    if (RegExp(r'\s').hasMatch(password)) return "Password can't contain spaces".tr;
+    if (!RegExp(r'[a-z]').hasMatch(password)) return 'Add a lowercase letter'.tr;
+    if (!RegExp(r'[A-Z]').hasMatch(password)) return 'Add a capital letter'.tr;
+    if (!RegExp(r'\d').hasMatch(password)) return 'Add a number'.tr;
     if (!RegExp(r'[@#$%^&+=()!*_\-]').hasMatch(password)) {
-      return 'Add a symbol, like ! @ # or _';
+      return 'Add a symbol, like ! @ # or _'.tr;
     }
     return null;
   }
 
   /// Login 
   static String? validateLoginPassword(String? value) =>
-      (value ?? '').isEmpty ? 'Please enter your password' : null;
+      (value ?? '').isEmpty ? 'Please enter your password'.tr : null;
 
 
 
@@ -75,7 +75,7 @@ class AuthController extends GetxController {
           name: name.trim(),
           email: email.trim(),
           password: password,
-        ), conflictMessage: 'This email is already registered.');
+        ), conflictMessage: 'This email is already registered.'.tr);
   }
 
   /// Returns the logged-in user, or null if it failed (see [errorMessage]).
@@ -85,7 +85,7 @@ class AuthController extends GetxController {
       final result = await _authService.login(email: email.trim(), password: password);
       await _tokens.save(access: result.accessToken, refresh: result.refreshToken);
       user = result.user;
-    }, unauthorizedMessage: 'Email or password is incorrect.');
+    }, unauthorizedMessage: 'Email or password is incorrect.'.tr);
     return ok ? user : null;
   }
 

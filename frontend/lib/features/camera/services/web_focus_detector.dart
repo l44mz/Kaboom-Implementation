@@ -4,6 +4,7 @@ import 'dart:ui_web' as ui_web;
 
 import 'package:camera/camera.dart' show CameraException;
 import 'package:flutter/widgets.dart';
+import 'package:get/get.dart';
 import 'package:web/web.dart' as web;
 
 import '../../session/models/focus_state.dart';
@@ -112,7 +113,7 @@ class WebFocusDetector implements FocusDetector {
         throw CameraException('CameraAccessDenied', text);
       }
       if (text.contains('NotFoundError') || text.contains('OverconstrainedError')) {
-        throw CameraException('noCamera', 'No camera found.');
+        throw CameraException('noCamera', 'No camera found.'.tr);
       }
       throw CameraException('cameraError', text);
     }
@@ -124,7 +125,7 @@ class WebFocusDetector implements FocusDetector {
       for (final track in stream.getTracks().toDart) {
         track.stop();
       }
-      throw CameraException('noFaceDetector', 'Could not load face detection: $e');
+      throw CameraException('noFaceDetector', 'Could not load face detection: @error'.trParams({'error': '$e'}));
     }
 
     final video = (_video ??= _makeVideo());
@@ -183,7 +184,7 @@ class WebFocusDetector implements FocusDetector {
       ));
     } catch (e) {
       debugPrint('Face detection failed on one frame: $e');
-      problem.value = 'Face detection failed: $e';
+      problem.value = 'Face detection failed: @error'.trParams({'error': '$e'});
     }
   }
 
