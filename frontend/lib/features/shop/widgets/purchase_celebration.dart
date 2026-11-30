@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_lottie.dart';
@@ -45,7 +46,7 @@ Future<void> showPurchaseCelebration(
           ),
           const SizedBox(height: 8),
           Text(
-            'You bought ${item.name}!',
+            'You bought @name!'.trParams({'name': item.name}),
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 18,
@@ -54,15 +55,15 @@ Future<void> showPurchaseCelebration(
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Tap it in the Shop to put it on Sparky.',
+          Text(
+            'Tap it in the Shop to put it on Sparky.'.tr,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 14, color: AppColors.textMuted),
           ),
           const SizedBox(height: 20),
           // Same main button as Start Session and Login.
           PrimaryButton(
-            label: 'Yay!',
+            label: 'Yay!'.tr,
             onPressed: () => Navigator.of(context).pop(),
           ),
         ],

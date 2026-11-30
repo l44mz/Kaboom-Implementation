@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 
 import '../../core/router/app_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -24,7 +25,7 @@ class PageHeader extends StatelessWidget {
     return Row(
       children: [
         IconButton(
-          tooltip: 'Back',
+          tooltip: 'Back'.tr,
           icon: const Icon(Icons.arrow_back, size: 26),
           onPressed: () {
             if (context.canPop()) {
@@ -38,7 +39,7 @@ class PageHeader extends StatelessWidget {
         if (showCoins) CoinChip(coins: coins),
         if (showMenu)
           IconButton(
-            tooltip: 'Open menu',
+            tooltip: 'Open menu'.tr,
             icon: const Icon(Icons.menu, size: 30),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),

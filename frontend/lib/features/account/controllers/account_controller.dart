@@ -82,8 +82,8 @@ class AccountController extends GetxController {
       return null;
     } on DioException catch (e) {
       return switch (e.response?.statusCode) {
-        409 => 'This email is already used by another account.',
-        400 => 'Please check the name and email.',
+        409 => 'This email is already used by another account.'.tr,
+        400 => 'Please check the name and email.'.tr,
         _ => apiErrorMessage(e),
       };
     }
@@ -96,7 +96,7 @@ class AccountController extends GetxController {
       return null;
     } on DioException catch (e) {
       return e.response?.statusCode == 400
-          ? 'Your current password is wrong.'
+          ? 'Your current password is wrong.'.tr
           : apiErrorMessage(e);
     }
   }
@@ -112,15 +112,15 @@ class AccountController extends GetxController {
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Please enter your name';
+    if (name.isEmpty) return 'Please enter your name'.tr;
     return null;
   }
 
   static String? validateEmail(String? value) {
     final email = value?.trim() ?? '';
-    if (email.isEmpty) return 'Please enter your email';
+    if (email.isEmpty) return 'Please enter your email'.tr;
     if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-      return 'Enter a valid email';
+      return 'Enter a valid email'.tr;
     }
     return null;
   }

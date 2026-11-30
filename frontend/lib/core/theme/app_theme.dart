@@ -37,12 +37,16 @@ class AppTheme {
         borderSide: BorderSide(color: color, width: width),
       );
 
+  // JetBrains Mono has no Arabic letters, so Arabic words in these styles
+  // ("340 عملة") fall back to Readex Pro.
   static const timerStyle = TextStyle(
     fontFamily: 'JetBrainsMono',
+    fontFamilyFallback: ['ReadexPro'],
     fontSize: 48,
   );
   static const numberStyle = TextStyle(
     fontFamily: 'JetBrainsMono',
+    fontFamilyFallback: ['ReadexPro'],
     fontSize: 14,
   );
 }
