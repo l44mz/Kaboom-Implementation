@@ -109,7 +109,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const LoadingView(message: 'Waking up Sparky...');
+      return LoadingView(message: 'Waking up Sparky...'.tr);
     }
     if (_error != null) {
       return ErrorView(message: _error!, onRetry: _loadUser);
@@ -140,8 +140,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          const Text(
-            'Ready to Focus?',
+          Text(
+            'Ready to Focus?'.tr,
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w600,
@@ -163,7 +163,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 24),
           PrimaryButton(
-            label: 'Start Session',
+            label: 'Start Session'.tr,
             onPressed: _startSession,
             isLoading: _isStarting,
           ),
@@ -194,12 +194,12 @@ class _ModeLine extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Text(
-            phone ? 'With: phone camera' : 'With: Sparky robot',
+            phone ? 'With: phone camera'.tr : 'With: Sparky robot'.tr,
             style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
           ),
           TextButton(
             onPressed: () => context.push(AppRoutes.focusMode),
-            child: const Text('Change'),
+            child: Text('Change'.tr),
           ),
         ],
       );

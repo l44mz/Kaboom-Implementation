@@ -1,3 +1,5 @@
+import 'package:get/get.dart';
+
 /// A shop item, as returned by /api/v1/admin/products.
 class Product {
   const Product({
@@ -26,7 +28,8 @@ class Product {
     'effect': 'Kaboom FX',
   };
 
-  String get categoryLabel => categoryLabels[category] ?? category;
+  /// The category name in the app's language.
+  String get categoryLabel => (categoryLabels[category] ?? category).tr;
 
   factory Product.fromJson(Map<String, dynamic> json) => Product(
         id: json['id'] as String,

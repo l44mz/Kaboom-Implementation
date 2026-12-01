@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -99,10 +100,10 @@ class _DurationDialState extends State<DurationDial> {
     final enabled = widget.enabled;
     final ringRadius = DurationDial._ringRadius;
     return Semantics(
-      label: 'Session length',
-      value: '$minutes minutes',
-      increasedValue: '${math.min(minutes + step, DurationDial.maxMinutes)} minutes',
-      decreasedValue: '${math.max(minutes - step, DurationDial.minMinutes)} minutes',
+      label: 'Session length'.tr,
+      value: '@minutes minutes'.trParams({'minutes': '$minutes'}),
+      increasedValue: '@minutes minutes'.trParams({'minutes': '${math.min(minutes + step, DurationDial.maxMinutes)}'}),
+      decreasedValue: '@minutes minutes'.trParams({'minutes': '${math.max(minutes - step, DurationDial.minMinutes)}'}),
       onIncrease: enabled ? () => _nudge(step) : null,
       onDecrease: enabled ? () => _nudge(-step) : null,
       slider: true,
@@ -143,8 +144,8 @@ class _DurationDialState extends State<DurationDial> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Sparky is waiting\nfor you',
+                      Text(
+                        'Sparky is waiting\nfor you'.tr,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 13,

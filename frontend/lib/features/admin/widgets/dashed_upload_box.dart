@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 
@@ -12,7 +13,7 @@ class DashedUploadBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Upload product image',
+      label: 'Upload product image'.tr,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -27,16 +28,16 @@ class DashedUploadBox extends StatelessWidget {
                 color: AppColors.field,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Column(
+              child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.file_upload_outlined,
                       size: 30, color: AppColors.secondary),
                   SizedBox(height: 10),
-                  Text('Upload product image',
+                  Text('Upload product image'.tr,
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   SizedBox(height: 4),
-                  Text('PNG or JPG, up to 2 MB',
+                  Text('PNG or JPG, up to 2 MB'.tr,
                       style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                 ],
               ),

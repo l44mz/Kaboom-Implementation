@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:get/get.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
@@ -77,7 +78,7 @@ class SessionService {
 /// The message to show when starting a session fails.
 String startSessionErrorMessage(Object error) {
   if (error is DioException && error.response?.statusCode == 409) {
-    return 'You already have a session running.';
+    return 'You already have a session running.'.tr;
   }
   return apiErrorMessage(error);
 }
