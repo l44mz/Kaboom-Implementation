@@ -108,23 +108,23 @@ class AdminController extends GetxController {
   Future<void> logout() => _tokens.clear();
 
   String _message(DioException e) => e.response?.statusCode == 403
-      ? 'Only admins can do this.'
+      ? 'Only admins can do this.'.tr
       : apiErrorMessage(e);
 
   // ---------- validation ----------
 
   static String? validateName(String? value) {
     final name = value?.trim() ?? '';
-    if (name.isEmpty) return 'Please enter a name';
-    if (name.length > 100) return 'Name must be 100 characters or less';
+    if (name.isEmpty) return 'Please enter a name'.tr;
+    if (name.length > 100) return 'Name must be 100 characters or less'.tr;
     return null;
   }
 
   /// The backend requires a price above 0.
   static String? validatePrice(String? value) {
     final price = int.tryParse(value?.trim() ?? '');
-    if (price == null) return 'Enter a whole number';
-    if (price <= 0) return 'Price must be more than 0';
+    if (price == null) return 'Enter a whole number'.tr;
+    if (price <= 0) return 'Price must be more than 0'.tr;
     return null;
   }
 }

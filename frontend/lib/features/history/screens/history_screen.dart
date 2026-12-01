@@ -49,9 +49,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
               children: [
                 const PageHeader(),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(8, 4, 8, 16),
-                  child: PageTitle('History', subtitle: 'Track your focus trends over time'),
+                  child: PageTitle('History'.tr, subtitle: 'Track your focus trends over time'.tr),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -101,18 +101,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Expanded(
               child: StatBox(
                 value: HistoryFormat.duration(data.totalFocusSeconds),
-                label: 'Total focus',
+                label: 'Total focus'.tr,
               ),
             ),
             const SizedBox(width: 10),
             Expanded(
-              child: StatBox(value: '${data.sessionCount}', label: 'Sessions'),
+              child: StatBox(value: '${data.sessionCount}', label: 'Sessions'.tr),
             ),
             const SizedBox(width: 10),
             Expanded(
               child: StatBox(
                 value: data.sessionCount == 0 ? '–' : '${data.avgFocusPercentage.round()}%',
-                label: 'Avg focus',
+                label: 'Avg focus'.tr,
                 valueColor: _avgColor,
               ),
             ),
@@ -127,8 +127,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
         // Past sessions
         Row(
           children: [
-            const Text(
-              'Past sessions',
+            Text(
+              'Past sessions'.tr,
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
             const Spacer(),
@@ -136,7 +136,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
               TextButton(
                 onPressed: _controller.toggleShowAll,
                 child: Text(
-                  _controller.showAll.value ? 'Show less' : 'See all',
+                  _controller.showAll.value ? 'Show less'.tr : 'See all'.tr,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -144,10 +144,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ),
         const SizedBox(height: 8),
         if (data.sessions.isEmpty)
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Text(
-              'No finished sessions here yet.\nStart one from Home!',
+              'No finished sessions here yet.\nStart one from Home!'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(color: AppColors.textMuted),
             ),

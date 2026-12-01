@@ -17,5 +17,10 @@ class TokenStorage {
   Future<String?> get accessToken => _storage.read(key: _accessKey);
   Future<String?> get refreshToken => _storage.read(key: _refreshKey);
 
-  Future<void> clear() => _storage.deleteAll();
+  /// Removes only the login tokens. Other saved choices (language, focus mode)
+  /// stay after log out. (Before, deleteAll() also forgot those.)
+  Future<void> clear() async {
+    await _storage.delete(key: _accessKey);
+    await _storage.delete(key: _refreshKey);
+  }
 }

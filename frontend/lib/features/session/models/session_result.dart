@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:get/get.dart';
+
 /// What the Session Complete screen shows about a finished session.
 class SessionResult {
   const SessionResult({
@@ -32,7 +34,7 @@ class SessionResult {
   /// "60 minutes", "1 minute", or "45 seconds" under a minute.
   String get timeFocusedLabel {
     final minutes = focusedSeconds ~/ 60;
-    if (minutes == 0) return '$focusedSeconds seconds';
-    return minutes == 1 ? '1 minute' : '$minutes minutes';
+    if (minutes == 0) return '@seconds seconds'.trParams({'seconds': '$focusedSeconds'});
+    return minutes == 1 ? '1 minute'.tr : '@minutes minutes'.trParams({'minutes': '$minutes'});
   }
 }

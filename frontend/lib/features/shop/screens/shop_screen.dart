@@ -40,7 +40,7 @@ class _ShopScreenState extends State<ShopScreen> {
       if (!mounted) return;
       showAppSnackBar(
         context,
-        error ?? (item.equipped ? '${item.name} taken off.' : 'Sparky is wearing ${item.name}!'),
+        error ?? (item.equipped ? '@name taken off.'.trParams({'name': item.name}) : 'Sparky is wearing @name!'.trParams({'name': item.name})),
         isError: error != null,
       );
       return;
@@ -85,14 +85,14 @@ class _ShopScreenState extends State<ShopScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 PageHeader(showCoins: true, coins: _controller.coins),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.fromLTRB(8, 4, 8, 16),
-                  child: PageTitle('Shop'),
+                  child: PageTitle('Shop'.tr),
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: FilterPills<String>(
-                    options: ShopItem.filters,
+                    options: {for (final f in ShopItem.filters.entries) f.key: f.value.tr},
                     selected: _controller.filter.value,
                     onSelected: _controller.setFilter,
                   ),
@@ -117,9 +117,9 @@ class _ShopScreenState extends State<ShopScreen> {
 
     final items = _controller.visibleItems;
     if (items.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'Nothing here yet. Check back soon!',
+          'Nothing here yet. Check back soon!'.tr,
           style: TextStyle(color: AppColors.textMuted),
         ),
       );

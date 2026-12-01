@@ -32,8 +32,8 @@ class FocusModeScreen extends StatelessWidget {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'How do you want to focus?',
+                Text(
+                  'How do you want to focus?'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 22,
@@ -42,50 +42,50 @@ class FocusModeScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'You can change this any time.',
+                Text(
+                  'You can change this any time.'.tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14, color: AppColors.textMuted),
                 ),
                 const SizedBox(height: 24),
                 _ModeCard(
                   icon: Icons.smart_toy_outlined,
-                  title: 'Sparky robot',
-                  description: 'Sparky sits on your desk and watches you with its camera. '
-                      'You need to connect your robot once.',
+                  title: 'Sparky robot'.tr,
+                  description: ('Sparky sits on your desk and watches you with its camera. '
+                      'You need to connect your robot once.').tr,
                   selected: mode == FocusMode.robot,
                   onTap: () => modes.choose(FocusMode.robot),
                   action: TextButton.icon(
                     onPressed: () => context.push(AppRoutes.robotPair),
                     icon: const Icon(Icons.link, size: 18),
-                    label: const Text('Connect a robot'),
+                    label: Text('Connect a robot'.tr),
                   ),
                 ),
                 const SizedBox(height: 16),
                 _ModeCard(
                   icon: Icons.phone_android,
-                  title: 'Phone camera',
+                  title: 'Phone camera'.tr,
                   description: kIsWeb
-                      ? "No robot needed. Your computer's camera watches you, "
-                          "and the screen shows Sparky's face. Sit facing the camera."
-                      : "No robot needed. Your phone's front camera watches you, "
-                          "and the phone shows Sparky's face. Put the phone on a stand facing you.",
+                      ? ("No robot needed. Your computer's camera watches you, "
+                          "and the screen shows Sparky's face. Sit facing the camera.").tr
+                      : ("No robot needed. Your phone's front camera watches you, "
+                          "and the phone shows Sparky's face. Put the phone on a stand facing you.").tr,
                   selected: mode == FocusMode.phone,
                   enabled: FocusModeController.phoneSupported,
-                  disabledNote: 'Only in the phone app and on the website.',
+                  disabledNote: 'Only in the phone app and on the website.'.tr,
                   onTap: () => modes.choose(FocusMode.phone),
                   action: FocusModeController.phoneSupported
                       ? TextButton.icon(
                           onPressed: () => context.push(AppRoutes.cameraTest),
                           icon: const Icon(Icons.videocam_outlined, size: 18),
-                          label: const Text('Test the camera'),
+                          label: Text('Test the camera'.tr),
                         )
                       : null,
                 ),
                 const SizedBox(height: 24),
-                const Text(
-                  'Camera mode checks your focus on your phone or computer itself. '
-                  'No video is sent anywhere, only Focused, Distracted or Away.',
+                Text(
+                  ('Camera mode checks your focus on your phone or computer itself. '
+                  'No video is sent anywhere, only Focused, Distracted or Away.').tr,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.textMuted),
                 ),
