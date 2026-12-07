@@ -2,6 +2,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:get/get.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -82,8 +83,8 @@ class SessionNotifications {
 
         await _plugin.show(
           id: _runningId,
-          title: 'Focus session running',
-          body: 'Stay focused, Sparky is watching!',
+          title: 'Focus session running'.tr,
+          body: 'Stay focused, Sparky is watching!'.tr,
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               _timerChannel.channelId,
@@ -113,8 +114,8 @@ class SessionNotifications {
           androidScheduleMode: exact
               ? AndroidScheduleMode.exactAllowWhileIdle
               : AndroidScheduleMode.inexactAllowWhileIdle,
-          title: 'Session complete!',
-          body: 'Great focus! Open Kaboom to see your coins.',
+          title: 'Session complete!'.tr,
+          body: 'Great focus! Open Kaboom to see your coins.'.tr,
         );
       });
 
@@ -123,8 +124,8 @@ class SessionNotifications {
         await _plugin.cancel(id: _finishedId);
         await _plugin.show(
           id: _runningId,
-          title: 'Focus session paused',
-          body: '${SessionClock.format(secondsLeft)} left. Open Kaboom to resume.',
+          title: 'Focus session paused'.tr,
+          body: '@time left. Open Kaboom to resume.'.trParams({'time': SessionClock.format(secondsLeft)}),
           notificationDetails: NotificationDetails(
             android: AndroidNotificationDetails(
               _timerChannel.channelId,
@@ -150,8 +151,8 @@ class SessionNotifications {
         if (endedEarly) return;
         await _plugin.show(
           id: _finishedId,
-          title: 'Session complete!',
-          body: 'Great focus! Open Kaboom to see your coins.',
+          title: 'Session complete!'.tr,
+          body: 'Great focus! Open Kaboom to see your coins.'.tr,
           notificationDetails: _finishedDetails,
         );
       });

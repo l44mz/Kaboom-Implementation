@@ -47,7 +47,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!mounted) return;
 
     if (ok) {
-      showAppSnackBar(context, 'Account created! Please log in.');
+      showAppSnackBar(context, 'Account created! Please log in.'.tr);
       context.go(AppRoutes.login);
     } else {
       showAppSnackBar(context, _controller.errorMessage.value ?? '', isError: true);
@@ -65,22 +65,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const AuthHeader(
-                  title: 'Create Your Account',
-                  subtitle: 'Start Your Journey With Sparky!',
+                AuthHeader(
+                  title: 'Create Your Account'.tr,
+                  subtitle: 'Start Your Journey With Sparky!'.tr,
                 ),
                 const SizedBox(height: 32),
                 AppTextField(
-                  label: 'Name',
-                  hint: 'Your Name',
+                  label: 'Name'.tr,
+                  hint: 'Your Name'.tr,
                   icon: Icons.person_outline,
                   controller: _nameController,
                   validator: AuthController.validateName,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
-                  label: 'Email',
-                  hint: 'Email',
+                  label: 'Email'.tr,
+                  hint: 'Email'.tr,
                   icon: Icons.mail_outline,
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -88,8 +88,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
-                  label: 'Password',
-                  hint: 'Password',
+                  label: 'Password'.tr,
+                  hint: 'Password'.tr,
                   icon: Icons.key_outlined,
                   controller: _passwordController,
                   obscureText: true,
@@ -99,15 +99,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 // Only the button redraws when isLoading changes.
                 Obx(
                   () => PrimaryButton(
-                    label: 'Sign Up',
+                    label: 'Sign Up'.tr,
                     onPressed: _onSubmit,
                     isLoading: _controller.isLoading.value,
                   ),
                 ),
                 const SizedBox(height: 24),
                 AuthFooterLink(
-                  question: 'Already have an account?',
-                  action: 'Login here',
+                  question: 'Already have an account?'.tr,
+                  action: 'Login here'.tr,
                   onTap: () => context.go(AppRoutes.login),
                 ),
               ],

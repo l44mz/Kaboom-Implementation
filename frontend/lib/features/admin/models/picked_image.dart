@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:get/get.dart';
+
 /// A picture the admin chose for a product, before it is uploaded.
 class PickedImage {
   const PickedImage({required this.bytes, required this.fileName});
@@ -29,9 +31,9 @@ class PickedImage {
 
   /// Why this picture can't be uploaded, or null when it's fine.
   String? get problem {
-    if (contentType == null) return 'Pick a PNG, JPG or WebP image.';
-    if (bytes.isEmpty) return 'That image is empty.';
-    if (bytes.length > maxBytes) return 'The image must be 5 MB or less.';
+    if (contentType == null) return 'Pick a PNG, JPG or WebP image.'.tr;
+    if (bytes.isEmpty) return 'That image is empty.'.tr;
+    if (bytes.length > maxBytes) return 'The image must be 5 MB or less.'.tr;
     return null;
   }
 }

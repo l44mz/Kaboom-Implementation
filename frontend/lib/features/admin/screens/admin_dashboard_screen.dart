@@ -44,7 +44,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     if (saved == true && mounted) {
       showAppSnackBar(
         context,
-        product == null ? 'Product added.' : 'Product updated.',
+        (product == null ? 'Product added.' : 'Product updated.').tr,
       );
       _controller.loadAll();
     }
@@ -94,7 +94,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     alignment: Alignment.centerLeft,
                     child: Builder(
                       builder: (context) => IconButton(
-                        tooltip: 'Open menu',
+                        tooltip: 'Open menu'.tr,
                         icon: const Icon(Icons.menu, size: 30),
                         onPressed: () => Scaffold.of(context).openDrawer(),
                       ),
@@ -103,13 +103,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   const SizedBox(height: 12),
 
                   // Title
-                  const Text(
-                    'Admin',
+                  Text(
+                    'Admin'.tr,
                     style: TextStyle(fontSize: 40, fontWeight: FontWeight.w700),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
-                    "Manage Sparky's store and users",
+                  Text(
+                    "Manage Sparky's store and users".tr,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w300,
@@ -130,23 +130,23 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       StatCard(
                         icon: Icons.group_outlined,
                         value: _format(stats?.totalUsers),
-                        label: 'Total users',
+                        label: 'Total users'.tr,
                       ),
                       StatCard(
                         icon: Icons.timer_outlined,
                         value: _format(stats?.sessionsToday),
-                        label: 'Sessions today',
+                        label: 'Sessions today'.tr,
                       ),
                       StatCard(
                         icon: Icons.smart_toy_outlined,
                         value: _format(stats?.robotsOnline),
-                        label: 'Robots online',
+                        label: 'Robots online'.tr,
                         valueColor: _robotColor,
                       ),
                       StatCard(
                         icon: Icons.view_in_ar_outlined,
                         value: _format(stats?.storeProducts),
-                        label: 'Store products',
+                        label: 'Store products'.tr,
                         valueColor: AppColors.coin,
                       ),
                     ],
@@ -157,14 +157,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Store products',
+                      Text(
+                        'Store products'.tr,
                         style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                       ),
                       FilledButton.icon(
                         onPressed: () => _openForm(),
                         icon: const Icon(Icons.add),
-                        label: const Text('Add product'),
+                        label: Text('Add product'.tr),
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
@@ -199,10 +199,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                       ),
                     )
                   else if (_controller.products.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 24),
                       child: Text(
-                        'No products yet. Tap "Add product" to create the first one.',
+                        'No products yet. Tap "Add product" to create the first one.'.tr,
                         textAlign: TextAlign.center,
                         style: TextStyle(color: AppColors.textMuted),
                       ),

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 
@@ -17,7 +18,7 @@ class DashedUploadBox extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: image == null ? 'Upload product image' : 'Change product image',
+      label: (image == null ? 'Upload product image' : 'Change product image').tr,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -47,17 +48,17 @@ class _Hint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
+    return Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.file_upload_outlined,
+                  const Icon(Icons.file_upload_outlined,
                       size: 30, color: AppColors.secondary),
-                  SizedBox(height: 10),
-                  Text('Upload product image',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                  SizedBox(height: 4),
-                  Text('PNG, JPG or WebP, up to 5 MB',
-                      style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+                  const SizedBox(height: 10),
+                  Text('Upload product image'.tr,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text('PNG, JPG or WebP, up to 5 MB'.tr,
+                      style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
                 ],
               );
   }
@@ -81,16 +82,16 @@ class _Preview extends StatelessWidget {
               child: Image.memory(
                 bytes,
                 fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Center(
-                  child: Text("Can't show this image",
-                      style: TextStyle(color: AppColors.textMuted)),
+                errorBuilder: (_, _, _) => Center(
+                  child: Text("Can't show this image".tr,
+                      style: const TextStyle(color: AppColors.textMuted)),
                 ),
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Tap to change',
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+          Text('Tap to change'.tr,
+              style: const TextStyle(fontSize: 13, color: AppColors.textMuted)),
         ],
       ),
     );
