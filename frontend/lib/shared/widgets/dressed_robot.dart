@@ -7,7 +7,9 @@ import 'robot_face.dart';
 
 /// Sparky's face wearing what the user equipped in the Store:
 ///   - hat:    its picture on top of the head
-///   - screen: a round badge on the bottom-left corner
+///   - screen: with a picture, Sparky becomes that picture (a whole new look,
+///             like the community designs); without one, a round badge on the
+///             bottom-left corner
 ///   - effect: a round badge on the bottom-right corner (Kaboom FX)
 /// With nothing equipped it looks exactly like [RobotFace].
 class DressedRobot extends StatelessWidget {
@@ -35,14 +37,17 @@ class DressedRobot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final faceHeight = width * 188 / 272;
+    // A screen with a picture replaces the face (a "skin").
+    final skin = screen?.image;
+    final faceHeight = skin == null ? width * 188 / 272 : width * 0.88;
     final hatSize = width * 0.42;
     final badge = width * 0.22;
 
     // Room above the face for the hat (it overlaps the head by a third),
     // and below for half of the badges.
     final top = hat == null ? 0.0 : hatSize * 0.66;
-    final bottom = (screen == null && effect == null) ? 0.0 : badge / 2;
+    final screenBadge = skin == null && screen != null;
+    final bottom = (!screenBadge && effect == null) ? 0.0 : badge / 2;
 
     return SizedBox(
       width: width,
@@ -53,7 +58,14 @@ class DressedRobot extends StatelessWidget {
           Positioned(
             top: top,
             left: 0,
-            child: animated
+            child: skin != null
+                ? SizedBox(
+                    key: const ValueKey('robot-skin'),
+                    width: width,
+                    height: faceHeight,
+                    child: Image.memory(skin, fit: BoxFit.contain),
+                  )
+                : animated
                 // It floats only when nothing sits on its head.
                 ? AnimatedRobotFace(width: width, float: hat == null)
                 : RobotFace(expression: expression, width: width, glow: glow),
@@ -66,7 +78,7 @@ class DressedRobot extends StatelessWidget {
               height: hatSize,
               child: _Picture(item: hat!, fallback: Icons.school),
             ),
-          if (screen != null)
+          if (screenBadge)
             Positioned(
               top: top + faceHeight - badge / 2,
               left: width * 0.04,
