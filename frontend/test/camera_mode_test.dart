@@ -42,4 +42,23 @@ void main() {
       expect(FocusMode.fromName('something else'), FocusMode.robot);
     });
   });
+
+  group('choosing robot or phone camera', () {
+    test('nothing is chosen until the user picks, so Start stays off', () async {
+      final modes = FocusModeController();
+      await modes.load(); // no saved choice in tests
+
+      expect(modes.hasChosen, isFalse);
+      expect(modes.mode.value, isNull);
+    });
+
+    test('picking the robot turns Start on', () async {
+      final modes = FocusModeController();
+
+      await modes.choose(FocusMode.robot);
+
+      expect(modes.hasChosen, isTrue);
+      expect(modes.usesPhone, isFalse);
+    });
+  });
 }
