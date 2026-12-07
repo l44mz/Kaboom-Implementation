@@ -6,6 +6,7 @@ import '../../core/router/app_router.dart';
 import '../../core/storage/token_storage.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
+import '../controllers/language_controller.dart';
 import '../controllers/user_controller.dart';
 import '../models/user.dart';
 
@@ -61,9 +62,10 @@ class AppDrawer extends StatelessWidget {
                         (router) => router.go(AppRoutes.home),
                       ),
                       icon: const Icon(Icons.play_arrow_outlined),
-                      label: const Text('Start Session'),
+                      label: Text('Start Session'.tr),
                       style: FilledButton.styleFrom(
-                        alignment: Alignment.centerLeft,
+                        // "start" = left in English, right in Arabic.
+                        alignment: AlignmentDirectional.centerStart,
                         minimumSize: const Size.fromHeight(48),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -71,35 +73,35 @@ class AppDrawer extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const _SectionLabel('FOCUS'),
-                  const _MenuItem(
+                  _SectionLabel('FOCUS'.tr),
+                  _MenuItem(
                     icon: Icons.history,
-                    label: 'Session History',
+                    label: 'Session History'.tr,
                     route: AppRoutes.history,
                   ),
-                  const _SectionLabel('SPARKY'),
-                  const _MenuItem(
+                  _SectionLabel('SPARKY'.tr),
+                  _MenuItem(
                     icon: Icons.shopping_bag_outlined,
-                    label: 'Store',
+                    label: 'Store'.tr,
                     route: AppRoutes.shop,
                   ),
                   // Robot or phone camera. Connecting the robot is inside this screen.
-                  const _MenuItem(
+                  _MenuItem(
                     icon: Icons.center_focus_strong_outlined,
-                    label: 'Focus Mode',
+                    label: 'Focus Mode'.tr,
                     route: AppRoutes.focusMode,
                   ),
-                  const _SectionLabel('ACCOUNT'),
-                  const _MenuItem(
+                  _SectionLabel('ACCOUNT'.tr),
+                  _MenuItem(
                     icon: Icons.person_outline,
-                    label: 'My Account',
+                    label: 'My Account'.tr,
                     route: AppRoutes.account,
                   ),
                   if (user?.isAdmin ?? false) ...[
-                    const _SectionLabel('ADMIN'),
-                    const _MenuItem(
+                    _SectionLabel('ADMIN'.tr),
+                    _MenuItem(
                       icon: Icons.dashboard_outlined,
-                      label: 'Admin Dashboard',
+                      label: 'Admin Dashboard'.tr,
                       route: AppRoutes.admin,
                     ),
                   ],
@@ -107,10 +109,21 @@ class AppDrawer extends StatelessWidget {
               ),
             ),
             const Divider(color: AppColors.border),
+            // English <-> Arabic. The whole app changes at once (and turns right-to-left).
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 24),
+              leading: const Icon(Icons.language, color: AppColors.textMuted),
+              title: Text('Language'.tr),
+              trailing: Text(
+                LanguageController.to.isArabic ? 'English' : 'العربية',
+                style: const TextStyle(color: AppColors.secondary, fontWeight: FontWeight.w600),
+              ),
+              onTap: () => LanguageController.to.toggle(),
+            ),
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 24),
               leading: const Icon(Icons.logout, color: AppColors.textMuted),
-              title: const Text('Log out'),
+              title: Text('Log out'.tr),
               onTap: () => _logout(context),
             ),
           ],
@@ -135,7 +148,7 @@ class _DrawerHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = user?.name ?? 'there';
+    final name = user?.name ?? 'there'.tr;
     final coins = user?.coins;
 
     return Padding(
@@ -153,7 +166,7 @@ class _DrawerHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Hi $name!',
+                  'Hi @name!'.trParams({'name': name}),
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 16,
@@ -167,7 +180,7 @@ class _DrawerHeader extends StatelessWidget {
                     const Icon(Icons.circle, size: 10, color: AppColors.coin),
                     const SizedBox(width: 6),
                     Text(
-                      coins == null ? '-- coins' : '$coins coins',
+                      coins == null ? '-- coins'.tr : '@coins coins'.trParams({'coins': '$coins'}),
                       style: AppTheme.numberStyle.copyWith(
                         fontSize: 12,
                         color: AppColors.coin,
@@ -193,7 +206,7 @@ class _SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 20, 24, 4),
+      padding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 4),
       child: Text(
         text,
         style: const TextStyle(

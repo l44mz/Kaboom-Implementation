@@ -1,38 +1,43 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 /// What the robot sees during a session (Stage 3: FOCUSED, DISTRACTED, AWAY).
 enum FocusState {
   focused(
-    label: 'Focused',
-    message: "Sparky's counting on you!",
+    labelKey: 'Focused',
+    messageKey: "Sparky's counting on you!",
     chipColor: Color(0xFF6D8CFF),
     chipBorder: Color(0xFF4F6BFF),
   ),
   distracted(
-    label: 'Distracted',
-    message: '3... 2... get back\nto work!',
+    labelKey: 'Distracted',
+    messageKey: '3... 2... get back\nto work!',
     chipColor: Color(0xFFAA91FD),
     chipBorder: Color(0xFF8B5CF6),
   ),
   away(
-    label: 'Away',
-    message: 'Face Not Detected\nGet Back In Frame',
+    labelKey: 'Away',
+    messageKey: 'Face Not Detected\nGet Back In Frame',
     chipColor: Color(0xFF757575),
     chipBorder: Color(0xFF5C5C5C),
   );
 
   const FocusState({
-    required this.label,
-    required this.message,
+    required this.labelKey,
+    required this.messageKey,
     required this.chipColor,
     required this.chipBorder,
   });
 
-  /// Text on the status chip.
-  final String label;
+  // The English texts. An enum is const, so .tr can't run here; it runs in the getters below.
+  final String labelKey;
+  final String messageKey;
+
+  /// Text on the status chip, in the app's language.
+  String get label => labelKey.tr;
 
   /// Text under the timer (Figma "Focused / Distracted / Away Status In Session").
-  final String message;
+  String get message => messageKey.tr;
 
   final Color chipColor;
   final Color chipBorder;

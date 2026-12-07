@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -64,23 +65,23 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Change password'),
+      title: Text('Change password'.tr),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(
-              label: 'Current password',
+              label: 'Current password'.tr,
               icon: Icons.lock_outline,
               controller: _current,
               obscureText: true,
               validator: (value) =>
-                  (value ?? '').isEmpty ? 'Enter your current password' : null,
+                  (value ?? '').isEmpty ? 'Enter your current password'.tr : null,
             ),
             const SizedBox(height: 14),
             AppTextField(
-              label: 'New password',
+              label: 'New password'.tr,
               icon: Icons.lock_reset,
               controller: _new,
               obscureText: true,
@@ -88,12 +89,12 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
             ),
             const SizedBox(height: 14),
             AppTextField(
-              label: 'Confirm new password',
+              label: 'Confirm new password'.tr,
               icon: Icons.lock_reset,
               controller: _confirm,
               obscureText: true,
               validator: (value) =>
-                  value != _new.text ? "The passwords don't match" : null,
+                  value != _new.text ? "The passwords don't match".tr : null,
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
@@ -105,7 +106,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
@@ -115,7 +116,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Save'),
+              : Text('Save'.tr),
         ),
       ],
     );

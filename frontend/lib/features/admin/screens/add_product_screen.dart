@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -7,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../controllers/admin_controller.dart';
+import '../models/picked_image.dart';
 import '../models/product.dart';
 import '../widgets/dashed_upload_box.dart';
 
@@ -34,13 +36,30 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String _category = Product.categories.first;
   bool _available = true;
 
+  /// The new picture to upload on Save (null = keep the current one).
+  PickedImage? _image;
+
+  /// What the upload box shows: the new picture, or the product's current one.
+  Uint8List? _shownImage;
+
+  /// The product being edited. Starts as [widget.product]; after a save whose
+  /// picture failed to upload it becomes that new product, so Save retries
+  /// the picture instead of adding the product twice.
+  Product? _existing;
+
   bool get _isEdit => widget.product != null;
 
   @override
   void initState() {
     super.initState();
     final p = widget.product;
+    _existing = p;
     if (p != null) {
+      _controller.loadImage(p.id).then((bytes) {
+        if (mounted && _image == null && bytes != null) {
+          setState(() => _shownImage = bytes);
+        }
+      });
       _nameController.text = p.name;
       _priceController.text = '${p.price}';
       _descriptionController.text = p.description ?? '';
@@ -63,20 +82,50 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final ok = await _controller.saveProduct(
-      existing: widget.product,
+      existing: _existing,
       name: _nameController.text,
       category: _category,
       price: int.parse(_priceController.text.trim()),
       description: _descriptionController.text,
       available: _available,
+      image: _image,
     );
     if (!mounted) return;
+    final savedWithoutImage = _controller.savedWithoutImage.value;
+    if (savedWithoutImage != null) _existing = savedWithoutImage;
 
     if (ok) {
       context.pop(true); // the dashboard shows a message and reloads
     } else {
       showAppSnackBar(context, _controller.errorMessage.value ?? '', isError: true);
     }
+  }
+
+  Future<void> _pickImage() async {
+    final PlatformFile? file;
+    try {
+      file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: PickedImage.extensions,
+      );
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(context, "Couldn't open your files.".tr, isError: true);
+      }
+      return;
+    }
+    if (file == null) return; // cancelled
+    final image = PickedImage(bytes: await file.readAsBytes(), fileName: file.name);
+    if (!mounted) return;
+    final problem = image.problem;
+    if (problem != null) {
+      showAppSnackBar(context, problem, isError: true);
+      return;
+    }
+    setState(() {
+      _image = image;
+      _shownImage = image.bytes;
+    });
   }
 
   Widget _label(String text) => Padding(
@@ -102,7 +151,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    tooltip: 'Back',
+                    tooltip: 'Back'.tr,
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
@@ -111,22 +160,17 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
                 // Title
                 Text(
-                  _isEdit ? 'Edit Product' : 'Add Product',
+                  (_isEdit ? 'Edit Product' : 'Add Product').tr,
                   style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 24),
 
-                // Image (not supported by the backend yet)
-                DashedUploadBox(
-                  onTap: () => showAppSnackBar(
-                    context,
-                    "Image upload isn't available yet.",
-                  ),
-                ),
+                // Image (uploaded after the product is saved)
+                DashedUploadBox(onTap: _pickImage, image: _shownImage),
                 const SizedBox(height: 24),
 
                 // Name
-                _label('Product name'),
+                _label('Product name'.tr),
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(hintText: 'e.g. Party Hat'),
@@ -135,14 +179,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Category
-                _label('Category'),
+                _label('Category'.tr),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: Product.categories.map((c) {
                     final selected = _category == c;
                     return ChoiceChip(
-                      label: Text(Product.categoryLabels[c]!),
+                      label: Text(Product.categoryLabels[c]!.tr),
                       selected: selected,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _category = c),
@@ -165,7 +209,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Price
-                _label('Price (coins)'),
+                _label('Price (coins)'.tr),
                 TextFormField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
@@ -187,28 +231,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Description
-                _label('Description'),
+                _label('Description'.tr),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 4,
-                  decoration: const InputDecoration(hintText: 'Describe the item...'),
+                  decoration: InputDecoration(hintText: 'Describe the item...'.tr),
                 ),
                 const SizedBox(height: 20),
 
                 // Show in store
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Show in store',
+                            'Show in store'.tr,
                             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Users can see and buy it',
+                            'Users can see and buy it'.tr,
                             style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                           ),
                         ],
@@ -252,7 +296,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Save Product'),
+                            : Text('Save Product'.tr),
                       ),
                     ),
                   ),
@@ -277,7 +321,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      child: const Text('Cancel'),
+                      child: Text('Cancel'.tr),
                     ),
                   ),
                 ),

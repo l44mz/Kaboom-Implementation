@@ -167,11 +167,11 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     } on CameraException catch (e) {
       if (mounted) {
         setState(() => _cameraProblem = e.code == 'CameraAccessDenied'
-            ? 'Kaboom needs the camera to watch your focus. Allow it in the phone or browser settings.'
-            : 'The camera could not start (${e.code}).');
+            ? 'Kaboom needs the camera to watch your focus. Allow it in the phone or browser settings.'.tr
+            : 'The camera could not start (@code).'.trParams({'code': e.code}));
       }
     } catch (e) {
-      if (mounted) setState(() => _cameraProblem = 'The camera could not start.');
+      if (mounted) setState(() => _cameraProblem = 'The camera could not start.'.tr);
     } finally {
       _cameraStarting = false;
     }
@@ -284,16 +284,16 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surface,
-        title: const Text('End session early?'),
-        content: const Text('Your focus time so far will still count.'),
+        title: Text('End session early?'.tr),
+        content: Text('Your focus time so far will still count.'.tr),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep going'),
+            child: Text('Keep going'.tr),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('End session', style: TextStyle(color: AppColors.away)),
+            child: Text('End session'.tr, style: TextStyle(color: AppColors.away)),
           ),
         ],
       ),
@@ -351,11 +351,11 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('No session is running.'),
+          Text('No session is running.'.tr),
           const SizedBox(height: 16),
           OutlinedButton(
             onPressed: () => context.go(AppRoutes.home),
-            child: const Text('Back to Home'),
+            child: Text('Back to Home'.tr),
           ),
         ],
       ),
@@ -398,14 +398,14 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
                 fraction: clock.remainingFraction(now),
                 time: SessionClock.format(clock.remainingSeconds(now)),
                 message: clock.isPaused
-                    ? 'Session paused'
+                    ? 'Session paused'.tr
                     : _showingKaboom
-                        ? 'KABOOM! Too many distractions. Back to work!'
+                        ? 'KABOOM! Too many distractions. Back to work!'.tr
                         : _hasRobotState
                         ? _state.message
                         : _isCamera
-                            ? 'Looking for you...'
-                            : 'Waiting for Sparky...',
+                            ? 'Looking for you...'.tr
+                            : 'Waiting for Sparky...'.tr,
               ),
             ),
           ),
@@ -415,13 +415,13 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
             children: [
               _RoundIconButton(
                 icon: Icons.pause_circle_outline,
-                tooltip: 'Pause',
+                tooltip: 'Pause'.tr,
                 onPressed: clock.isPaused ? null : _togglePause,
               ),
               const SizedBox(width: 18),
               _RoundIconButton(
                 icon: Icons.play_circle_outline,
-                tooltip: 'Resume',
+                tooltip: 'Resume'.tr,
                 onPressed: clock.isPaused ? _togglePause : null,
               ),
             ],
@@ -439,8 +439,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
                   borderRadius: BorderRadius.circular(14),
                 ),
               ),
-              child: const Text(
-                'End Session',
+              child: Text(
+                'End Session'.tr,
                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
               ),
             ),
@@ -532,13 +532,13 @@ class _WaitingChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AppColors.border, width: 2),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.hourglass_empty, size: 18),
           SizedBox(width: 6),
-          Text('Waiting', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          Text('Waiting'.tr, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
         ],
       ),
     );

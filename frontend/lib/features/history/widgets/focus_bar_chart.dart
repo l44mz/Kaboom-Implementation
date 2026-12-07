@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -32,8 +33,8 @@ class FocusBarChart extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'Focus minutes',
+              Text(
+                'Focus minutes'.tr,
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
               ),
               const Spacer(),
@@ -47,8 +48,14 @@ class FocusBarChart extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (final bar in bars)
-                Expanded(child: _Bar(bar: bar, maxMinutes: maxMinutes)),
+              for (var i = 0; i < bars.length; i++)
+                Expanded(
+                  child: _Bar(
+                    bar: bars[i],
+                    label: HistoryFormat.barLabel(bars, i),
+                    maxMinutes: maxMinutes,
+                  ),
+                ),
             ],
           ),
         ],
@@ -58,9 +65,12 @@ class FocusBarChart extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar({required this.bar, required this.maxMinutes});
+  const _Bar({required this.bar, required this.label, required this.maxMinutes});
 
   final HistoryBar bar;
+
+  /// The text under the bar, in the app's language.
+  final String label;
   final int maxMinutes;
 
   @override
@@ -92,7 +102,7 @@ class _Bar extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          bar.label,
+          label,
           style: TextStyle(
             fontSize: 11,
             fontWeight: bar.current ? FontWeight.w700 : FontWeight.w400,

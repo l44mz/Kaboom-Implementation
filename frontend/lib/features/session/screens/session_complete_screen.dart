@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -47,8 +48,8 @@ class SessionCompleteScreen extends StatelessWidget {
                     glow: true,
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Good Job!',
+                  Text(
+                    'Good Job!'.tr,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -58,8 +59,8 @@ class SessionCompleteScreen extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     result != null && result.endedEarly
-                        ? 'Session ended early'
-                        : 'Focus Session Summary',
+                        ? 'Session ended early'.tr
+                        : 'Focus Session Summary'.tr,
                     style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 18),
@@ -77,8 +78,8 @@ class SessionCompleteScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Shop',
+                      child: Text(
+                        'Shop'.tr,
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -96,8 +97,8 @@ class SessionCompleteScreen extends StatelessWidget {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      child: const Text(
-                        'Back Home',
+                      child: Text(
+                        'Back Home'.tr,
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -143,8 +144,8 @@ class _SummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Time Focused',
+          Text(
+            'Time Focused'.tr,
             style: TextStyle(fontSize: 16, color: AppColors.textMuted),
           ),
           const SizedBox(height: 2),
@@ -189,9 +190,9 @@ class _SummaryCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          const Center(
+          Center(
             child: Text(
-              'Coins Earned',
+              'Coins Earned'.tr,
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,

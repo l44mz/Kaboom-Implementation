@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'package:get/get.dart';
 
 import '../../session/models/focus_state.dart';
 import '../focus/face_observation.dart';
@@ -78,7 +79,7 @@ class PhoneFocusDetector implements FocusDetector {
   Future<void> start() async {
     final cameras = await availableCameras();
     if (cameras.isEmpty) {
-      throw CameraException('noCamera', 'This phone has no camera.');
+      throw CameraException('noCamera', 'This phone has no camera.'.tr);
     }
     final front = cameras.firstWhere(
       (c) => c.lensDirection == CameraLensDirection.front,
@@ -143,7 +144,7 @@ class PhoneFocusDetector implements FocusDetector {
       ));
     } catch (e) {
       debugPrint('Face detection failed on one frame: $e');
-      if (!_readings.isClosed) problem.value = 'Face detection failed: $e';
+      if (!_readings.isClosed) problem.value = 'Face detection failed: @error'.trParams({'error': '$e'});
     }
   }
 

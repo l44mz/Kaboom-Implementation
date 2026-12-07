@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/widgets/app_text_field.dart';
@@ -70,29 +71,29 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppColors.surface,
-      title: const Text('Edit profile'),
+      title: Text('Edit profile'.tr),
       content: Form(
         key: _formKey,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             AppTextField(
-              label: 'Name',
+              label: 'Name'.tr,
               icon: Icons.person_outline,
               controller: _name,
               validator: AccountController.validateName,
             ),
             const SizedBox(height: 14),
             AppTextField(
-              label: 'Email',
+              label: 'Email'.tr,
               icon: Icons.mail_outline,
               controller: _email,
               keyboardType: TextInputType.emailAddress,
               validator: AccountController.validateEmail,
             ),
             const SizedBox(height: 10),
-            const Text(
-              "If you change your email, you'll log in again with the new one.",
+            Text(
+              "If you change your email, you'll log in again with the new one.".tr,
               style: TextStyle(fontSize: 12, color: AppColors.textMuted),
             ),
             if (_error != null) ...[
@@ -105,7 +106,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text('Cancel'.tr),
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
@@ -115,7 +116,7 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Save'),
+              : Text('Save'.tr),
         ),
       ],
     );

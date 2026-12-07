@@ -29,7 +29,7 @@ class PairingController extends GetxController {
 
   static String? validateCode(String code) {
     if (code.length != codeLength || !RegExp(r'^\d{6}$').hasMatch(code)) {
-      return 'Type the 6 digits from Sparky\'s screen';
+      return 'Type the 6 digits from Sparky\'s screen'.tr;
     }
     return null;
   }
@@ -64,9 +64,9 @@ class PairingController extends GetxController {
   String _pairError(DioException e) {
     switch (e.response?.statusCode) {
       case 404:
-        return 'That code is wrong or expired. Check the code on Sparky\'s screen.';
+        return 'That code is wrong or expired. Check the code on Sparky\'s screen.'.tr;
       case 409:
-        return 'Your account already has a different robot.';
+        return 'Your account already has a different robot.'.tr;
       default:
         return apiErrorMessage(e);
     }
