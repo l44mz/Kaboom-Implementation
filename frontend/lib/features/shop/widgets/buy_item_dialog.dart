@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -52,15 +53,15 @@ class BuyItemDialog extends StatelessWidget {
             ItemPicture(item: item, image: image, size: 120),
             const SizedBox(height: 12),
             Text(
-              'Buy ${item.name}?',
+              'Buy @name?'.trParams({'name': item.name}),
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 6),
             Text(
               canAfford
-                  ? 'Sparky will wear it in your next session.'
-                  : 'You need ${-balanceAfter} more coins. Finish a session to earn them!',
+                  ? 'Sparky will wear it in your next session.'.tr
+                  : 'You need @coins more coins. Finish a session to earn them!'.trParams({'coins': '${-balanceAfter}'}),
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
@@ -78,10 +79,10 @@ class BuyItemDialog extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  _Amount(label: 'Price', value: item.price),
+                  _Amount(label: 'Price'.tr, value: item.price),
                   const Spacer(),
                   _Amount(
-                    label: 'Balance after',
+                    label: 'Balance after'.tr,
                     value: balanceAfter,
                     alignEnd: true,
                     color: canAfford ? AppColors.coin : AppColors.away,
@@ -102,7 +103,7 @@ class BuyItemDialog extends StatelessWidget {
                       minimumSize: const Size.fromHeight(48),
                       shape: const StadiumBorder(),
                     ),
-                    child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text('Cancel'.tr, style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -115,7 +116,7 @@ class BuyItemDialog extends StatelessWidget {
                       minimumSize: const Size.fromHeight(48),
                       shape: const StadiumBorder(),
                     ),
-                    child: const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w600)),
+                    child: Text('Confirm'.tr, style: TextStyle(fontWeight: FontWeight.w600)),
                   ),
                 ),
               ],

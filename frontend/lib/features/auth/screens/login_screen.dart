@@ -61,14 +61,15 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const AuthHeader(
-                  title: 'Log In',
-                  subtitle: 'Sparky Is Ready To Focus Again!',
+                // 'English text'.tr gives the text in the app's language (Arabic or English).
+                AuthHeader(
+                  title: 'Log In'.tr,
+                  subtitle: 'Sparky Is Ready To Focus Again!'.tr,
                 ),
                 const SizedBox(height: 40),
                 AppTextField(
-                  label: 'Email',
-                  hint: 'Email',
+                  label: 'Email'.tr,
+                  hint: 'Email'.tr,
                   icon: Icons.mail_outline,
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
@@ -76,8 +77,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
-                  label: 'Password',
-                  hint: 'Password',
+                  label: 'Password'.tr,
+                  hint: 'Password'.tr,
                   icon: Icons.key_outlined,
                   controller: _passwordController,
                   obscureText: true,
@@ -87,15 +88,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 // Rebuilds only the button when isLoading changes.
                 Obx(
                   () => PrimaryButton(
-                    label: 'Login',
+                    label: 'Login'.tr,
                     onPressed: _onSubmit,
                     isLoading: _controller.isLoading.value,
                   ),
                 ),
                 const SizedBox(height: 24),
                 AuthFooterLink(
-                  question: "Don't have an account?",
-                  action: 'Sign Up',
+                  question: "Don't have an account?".tr,
+                  action: 'Sign Up'.tr,
                   onTap: () => context.go(AppRoutes.signUp),
                 ),
               ],

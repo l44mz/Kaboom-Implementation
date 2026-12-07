@@ -110,7 +110,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
       );
     } catch (_) {
       if (mounted) {
-        showAppSnackBar(context, "Couldn't open your files.", isError: true);
+        showAppSnackBar(context, "Couldn't open your files.".tr, isError: true);
       }
       return;
     }
@@ -151,7 +151,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    tooltip: 'Back',
+                    tooltip: 'Back'.tr,
                     icon: const Icon(Icons.arrow_back),
                     onPressed: () => context.pop(),
                   ),
@@ -160,7 +160,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
 
                 // Title
                 Text(
-                  _isEdit ? 'Edit Product' : 'Add Product',
+                  (_isEdit ? 'Edit Product' : 'Add Product').tr,
                   style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 24),
@@ -170,7 +170,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 24),
 
                 // Name
-                _label('Product name'),
+                _label('Product name'.tr),
                 TextFormField(
                   controller: _nameController,
                   decoration: const InputDecoration(hintText: 'e.g. Party Hat'),
@@ -179,14 +179,14 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Category
-                _label('Category'),
+                _label('Category'.tr),
                 Wrap(
                   spacing: 10,
                   runSpacing: 10,
                   children: Product.categories.map((c) {
                     final selected = _category == c;
                     return ChoiceChip(
-                      label: Text(Product.categoryLabels[c]!),
+                      label: Text(Product.categoryLabels[c]!.tr),
                       selected: selected,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _category = c),
@@ -209,7 +209,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Price
-                _label('Price (coins)'),
+                _label('Price (coins)'.tr),
                 TextFormField(
                   controller: _priceController,
                   keyboardType: TextInputType.number,
@@ -231,28 +231,28 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 const SizedBox(height: 20),
 
                 // Description
-                _label('Description'),
+                _label('Description'.tr),
                 TextFormField(
                   controller: _descriptionController,
                   maxLines: 4,
-                  decoration: const InputDecoration(hintText: 'Describe the item...'),
+                  decoration: InputDecoration(hintText: 'Describe the item...'.tr),
                 ),
                 const SizedBox(height: 20),
 
                 // Show in store
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Show in store',
+                            'Show in store'.tr,
                             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
                           ),
                           SizedBox(height: 2),
                           Text(
-                            'Users can see and buy it',
+                            'Users can see and buy it'.tr,
                             style: TextStyle(fontSize: 13, color: AppColors.textMuted),
                           ),
                         ],
@@ -296,7 +296,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Save Product'),
+                            : Text('Save Product'.tr),
                       ),
                     ),
                   ),
@@ -321,7 +321,7 @@ class _AddProductScreenState extends State<AddProductScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      child: const Text('Cancel'),
+                      child: Text('Cancel'.tr),
                     ),
                   ),
                 ),

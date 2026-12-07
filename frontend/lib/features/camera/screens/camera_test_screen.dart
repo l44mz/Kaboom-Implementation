@@ -1,5 +1,6 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../services/focus_detector.dart';
@@ -31,10 +32,10 @@ class _CameraTestScreenState extends State<CameraTestScreen> {
       await _detector.start();
     } on CameraException catch (e) {
       _error = e.code == 'CameraAccessDenied'
-          ? 'Kaboom needs the camera. Allow it in the phone or browser settings, then try again.'
-          : 'Could not open the camera (${e.code}).';
+          ? 'Kaboom needs the camera. Allow it in the phone or browser settings, then try again.'.tr
+          : 'Could not open the camera (@code).'.trParams({'code': e.code});
     } catch (e) {
-      _error = 'Could not open the camera: $e';
+      _error = 'Could not open the camera: @error'.trParams({'error': '$e'});
     }
     if (mounted) setState(() => _starting = false);
   }
@@ -49,7 +50,7 @@ class _CameraTestScreenState extends State<CameraTestScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Test the camera'),
+        title: Text('Test the camera'.tr),
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         foregroundColor: AppColors.textPrimary,
@@ -89,7 +90,7 @@ class _CameraTestScreenState extends State<CameraTestScreen> {
             stream: _detector.readings,
             builder: (context, snapshot) {
               final reading = snapshot.data;
-              if (reading == null) return const Text('Looking for your face...');
+              if (reading == null) return Text('Looking for your face...'.tr);
               return _ReadingView(reading: reading);
             },
           ),
@@ -139,22 +140,22 @@ class _ReadingView extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           reading.calibrated
-              ? (reading.reasons.isEmpty ? 'Everything looks fine' : reading.reasons.join(', '))
-              : 'Learning your working pose... look at your work for 3 seconds',
+              ? (reading.reasons.isEmpty ? 'Everything looks fine'.tr : reading.reasons.map((r) => r.tr).join(', '.tr))
+              : 'Learning your working pose... look at your work for 3 seconds'.tr,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
         ),
         const SizedBox(height: 16),
-        _Row('Face', obs.facePresent ? 'yes' : 'no'),
-        _Row('Head left/right (yaw)', _deg(obs.yaw), limit: '30°'),
-        _Row('Head up/down (pitch)', _deg(obs.pitch), limit: '20°'),
-        _Row('Head tilt (roll)', _deg(obs.roll), limit: '30°'),
-        _Row('Eyes open', _pct(obs.eyeOpen)),
-        _Row('Eyes vs. your normal', _pct(obs.eyeOpenRatio), limit: '40%'),
+        _Row('Face'.tr, (obs.facePresent ? 'yes' : 'no').tr),
+        _Row('Head left/right (yaw)'.tr, _deg(obs.yaw), limit: '30°'),
+        _Row('Head up/down (pitch)'.tr, _deg(obs.pitch), limit: '20°'),
+        _Row('Head tilt (roll)'.tr, _deg(obs.roll), limit: '30°'),
+        _Row('Eyes open'.tr, _pct(obs.eyeOpen)),
+        _Row('Eyes vs. your normal'.tr, _pct(obs.eyeOpenRatio), limit: '40%'),
         const SizedBox(height: 12),
-        const Text(
-          'Distracted after 3 s with the head turned or the eyes closed. '
-          'Away after 3 s with no face. The angles are measured from your working pose.',
+        Text(
+          ('Distracted after 3 s with the head turned or the eyes closed. '
+          'Away after 3 s with no face. The angles are measured from your working pose.').tr,
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 12, color: AppColors.textMuted),
         ),

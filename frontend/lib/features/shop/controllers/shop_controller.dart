@@ -173,11 +173,11 @@ class ShopController extends GetxController {
   String _buyError(DioException e) {
     switch (e.response?.statusCode) {
       case 400:
-        return 'Not enough coins for this item.';
+        return 'Not enough coins for this item.'.tr;
       case 409:
-        return 'You already own this item, or it left the shop.';
+        return 'You already own this item, or it left the shop.'.tr;
       case 404:
-        return 'This item is no longer in the shop.';
+        return 'This item is no longer in the shop.'.tr;
       default:
         return apiErrorMessage(e);
     }

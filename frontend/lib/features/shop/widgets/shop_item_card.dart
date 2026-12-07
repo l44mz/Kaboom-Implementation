@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
@@ -80,13 +81,13 @@ class ShopItemCard extends StatelessWidget {
     }
     if (item.equipped) {
       return Text(
-        'Equipped',
+        'Equipped'.tr,
         style: AppTheme.numberStyle.copyWith(fontSize: 12, color: equippedColor),
       );
     }
     if (item.owned) {
-      return const Text(
-        'Owned · tap to wear',
+      return Text(
+        'Owned · tap to wear'.tr,
         style: TextStyle(fontSize: 12, color: AppColors.textMuted),
       );
     }

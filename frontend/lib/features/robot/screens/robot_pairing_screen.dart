@@ -85,8 +85,8 @@ class _RobotPairingScreenState extends State<RobotPairingScreen> {
         children: [
           const AppLottie(AppAnimation.pairing, width: 150, height: 150),
           const SizedBox(height: 8),
-          const Text(
-            'Connect Sparky',
+          Text(
+            'Connect Sparky'.tr,
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -94,9 +94,9 @@ class _RobotPairingScreenState extends State<RobotPairingScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          const _Step(number: 1, text: 'Turn on Sparky and wait about a minute.'),
-          const _Step(number: 2, text: 'Its screen shows a 6-digit code.'),
-          const _Step(number: 3, text: 'Type the code here.'),
+          _Step(number: 1, text: 'Turn on Sparky and wait about a minute.'.tr),
+          _Step(number: 2, text: 'Its screen shows a 6-digit code.'.tr),
+          _Step(number: 3, text: 'Type the code here.'.tr),
           const SizedBox(height: 24),
           CodeInput(
             controller: _code,
@@ -118,11 +118,11 @@ class _RobotPairingScreenState extends State<RobotPairingScreen> {
                   ),
           ),
           const SizedBox(height: 8),
-          PrimaryButton(label: 'Connect', onPressed: _connect, isLoading: pairing),
+          PrimaryButton(label: 'Connect'.tr, onPressed: _connect, isLoading: pairing),
           const SizedBox(height: 16),
-          const Text(
-            'No code on the screen? Check that Sparky and this phone use the same Wi-Fi, '
-            'and that the code is not older than 10 minutes.',
+          Text(
+            ('No code on the screen? Check that Sparky and this phone use the same Wi-Fi, '
+            'and that the code is not older than 10 minutes.').tr,
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: AppColors.textMuted),
           ),
@@ -139,8 +139,8 @@ class _RobotPairingScreenState extends State<RobotPairingScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             const AppLottie(AppAnimation.confetti, width: 180, height: 180, repeat: false),
-            const Text(
-              'Sparky is yours!',
+            Text(
+              'Sparky is yours!'.tr,
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
@@ -153,13 +153,13 @@ class _RobotPairingScreenState extends State<RobotPairingScreen> {
               style: const TextStyle(fontSize: 15, color: AppColors.textMuted),
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Start a focus session and Sparky will watch with you.',
+            Text(
+              'Start a focus session and Sparky will watch with you.'.tr,
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: AppColors.textPrimary),
             ),
             const SizedBox(height: 32),
-            PrimaryButton(label: 'Done', onPressed: _done),
+            PrimaryButton(label: 'Done'.tr, onPressed: _done),
           ],
         ),
       ),
