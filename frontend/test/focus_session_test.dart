@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kaboom_app/core/network/api_client.dart';
@@ -137,5 +139,69 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: FocusSessionScreen()));
     expect(find.text('No session is running.'), findsOneWidget);
     expect(find.text('Back to Home'), findsOneWidget);
+  });
+
+  group('camera session waits for the face', () {
+    Future<(FakeSessionService, StreamController<FocusState>)> openCameraSession(
+        WidgetTester tester) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final service = FakeSessionService();
+      final camera = StreamController<FocusState>();
+      addTearDown(camera.close);
+      await tester.pumpWidget(MaterialApp(
+        home: FocusSessionScreen(
+          session: FocusSession(
+            id: 'cam-1',
+            plannedDurationSeconds: 900,
+            startTime: DateTime.now(),
+            status: 'active',
+            source: FocusSession.cameraSource,
+          ),
+          states: camera.stream,
+          service: service,
+        ),
+      ));
+      await tester.pump();
+      return (service, camera);
+    }
+
+    testWidgets('the timer waits, paused, until the camera sees a face', (tester) async {
+      final (service, _) = await openCameraSession(tester);
+
+      expect(find.text('15:00'), findsOneWidget);
+      expect(
+        find.text('Looking for your face. The timer starts when the camera sees you.'),
+        findsOneWidget,
+      );
+      // Paused on the server too, so the waiting time doesn't count there.
+      expect(service.pauseCalls, 1);
+      // The user can't start it by hand: it starts by itself.
+      final resume = tester.widget<IconButton>(
+          find.ancestor(of: find.byTooltip('Resume'), matching: find.byType(IconButton)));
+      expect(resume.onPressed, isNull);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('no face (away) keeps waiting; a face starts the timer', (tester) async {
+      final (service, camera) = await openCameraSession(tester);
+
+      camera.add(FocusState.away);
+      await tester.pump();
+      expect(service.resumeCalls, 0);
+
+      camera.add(FocusState.focused);
+      await tester.pump();
+      expect(service.resumeCalls, 1);
+      expect(
+        find.text('Looking for your face. The timer starts when the camera sees you.'),
+        findsNothing,
+      );
+      expect(find.text(FocusState.focused.message), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }
