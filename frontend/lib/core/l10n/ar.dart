@@ -165,7 +165,7 @@ const Map<String, String> ar = {
   'All': 'الكل',
   'Hats': 'قبعات',
   'Screens': 'شاشات',
-  'Kaboom FX': 'مؤثرات كابوم',
+  'By Holberton': 'من هولبرتون',
   'Buy @name?': 'شراء @name؟',
   'Sparky will wear it in your next session.': 'سيرتديها سباركي في جلستك القادمة.',
   'You need @coins more coins. Finish a session to earn them!': 'تحتاج @coins عملة أخرى. أكمل جلسة لتكسبها!',
@@ -310,4 +310,13 @@ const Map<String, String> ar = {
   'See all products': 'عرض كل المنتجات',
   'Everything in the Store, hidden ones too': 'كل ما في المتجر، حتى المخفي منه',
   'More': 'المزيد',
+  // Deleting products
+  'Delete product': 'حذف المنتج',
+  'Delete': 'حذف',
+  'Delete @name?': 'حذف @name؟',
+  "This removes it from the Store for good. You can't undo this.":
+      'سيُحذف من المتجر نهائيًا، ولا يمكن التراجع عن ذلك.',
+  '@name deleted.': 'تم حذف @name.',
+  "Someone already bought this product, so it can't be deleted. Hide it instead.":
+      'اشترى أحدهم هذا المنتج، لذا لا يمكن حذفه. أخفِه بدلًا من ذلك.',
 };

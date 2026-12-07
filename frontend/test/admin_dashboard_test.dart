@@ -27,7 +27,8 @@ Future<void> openDashboard(WidgetTester tester, double width) async {
         {'totalUsers': 12, 'sessionsToday': 5, 'robotsOnline': 2, 'storeProducts': 5})
     ..on('GET', '/admin/products', [
       for (var i = 1; i <= 5; i++) product('p$i', 'Design $i'),
-    ]);
+    ])
+    ..on('DELETE', '/admin/products/p1', null, status: 204);
   // The screen finds this one (same tag) instead of making its own.
   Get.put(AdminController(api: backend.client()), tag: 'dashboard');
   Get.put(LanguageController());
@@ -74,5 +75,23 @@ void main() {
     await tester.tap(find.byIcon(Icons.view_in_ar_outlined).last);
     await tester.pumpAndSettle();
     expect(find.text('Add product'), findsOneWidget);
+  });
+
+  testWidgets('Delete asks first, and Cancel keeps the product', (tester) async {
+    await openDashboard(tester, 1200);
+
+    await tester.tap(find.byTooltip('Delete product').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete Design 1?'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(find.text('Design 1'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Delete product').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Design 1 deleted.'), findsOneWidget);
   });
 }

@@ -25,7 +25,7 @@ class Product {
   static const categoryLabels = {
     'hat': 'Hats',
     'screen': 'Screens',
-    'effect': 'Kaboom FX',
+    'effect': 'By Holberton',
   };
 
   /// The category name in the app's language.

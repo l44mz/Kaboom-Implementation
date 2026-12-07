@@ -130,6 +130,22 @@ class AdminController extends GetxController {
     }
   }
 
+  /// Deletes [product] for good. Returns true on success.
+  /// Products someone already bought can't be deleted (hide them instead).
+  Future<bool> deleteProduct(Product product) async {
+    try {
+      await _service.deleteProduct(product.id);
+      products.removeWhere((p) => p.id == product.id);
+      return true;
+    } on DioException catch (e) {
+      errorMessage.value = e.response?.statusCode == 409
+          ? "Someone already bought this product, so it can't be deleted. Hide it instead."
+              .tr
+          : _message(e);
+      return false;
+    }
+  }
+
   /// The product's current picture (for the edit form), or null.
   Future<Uint8List?> loadImage(String productId) => _service.getImage(productId);
 
