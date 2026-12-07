@@ -307,7 +307,6 @@ const Map<String, String> ar = {
   'Overview': 'نظرة عامة',
   'Products': 'المنتجات',
   'Back to app': 'العودة إلى التطبيق',
-  'Recent products': 'أحدث المنتجات',
   'See all products': 'عرض كل المنتجات',
   'Everything in the Store, hidden ones too': 'كل ما في المتجر، حتى المخفي منه',
   'More': 'المزيد',

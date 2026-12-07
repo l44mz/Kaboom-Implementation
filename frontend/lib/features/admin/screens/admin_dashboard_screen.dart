@@ -361,6 +361,7 @@ class _OverviewPage extends StatelessWidget {
   static const _robotColor = Color(0xFF5CC8F5);
 
   /// How many products the Overview shows before "See all products".
+  /// (Products have no date, so these are simply the first few in the list.)
   static const recentCount = 3;
 
   /// 1248 → "1,248"; null (not loaded yet) → "–".
@@ -430,7 +431,7 @@ class _OverviewPage extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Recent products'.tr,
+                  'Store products'.tr,
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
                 ),
               ),
