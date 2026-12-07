@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:dio/dio.dart';
 import 'package:get/get.dart';
 
@@ -5,6 +7,7 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
 import '../../../core/storage/token_storage.dart';
 import '../models/admin_stats.dart';
+import '../models/picked_image.dart';
 import '../models/product.dart';
 import '../services/admin_service.dart';
 
@@ -29,6 +32,10 @@ class AdminController extends GetxController {
   final isSaving = false.obs;
   final errorMessage = RxnString();
 
+  /// Set when the product was saved but its picture didn't upload.
+  /// The form then edits this product on the next try, so no copy is made.
+  final savedWithoutImage = Rxn<Product>();
+
   // No onInit() here: only the dashboard needs loadAll(), not the form.
   // So the dashboard calls it itself, in initState.
 
@@ -50,7 +57,8 @@ class AdminController extends GetxController {
     }
   }
 
-  /// Creates a product, or updates [existing]. Returns true on success.
+  /// Creates a product, or updates [existing], then uploads [image] if one
+  /// was picked. Returns true when everything worked.
   Future<bool> saveProduct({
     Product? existing,
     required String name,
@@ -58,11 +66,19 @@ class AdminController extends GetxController {
     required int price,
     String? description,
     required bool available,
+    PickedImage? image,
   }) async {
+    final problem = image?.problem;
+    if (problem != null) {
+      errorMessage.value = problem;
+      return false;
+    }
     isSaving.value = true;
     errorMessage.value = null;
+    savedWithoutImage.value = null;
+    Product? saved;
     try {
-      final saved = existing == null
+      saved = existing == null
           ? await _service.addProduct(
               name: name.trim(),
               category: category,
@@ -81,9 +97,17 @@ class AdminController extends GetxController {
       if (saved.available != available) {
         await _service.setAvailability(saved.id, available);
       }
+      if (image != null) await _service.uploadImage(saved.id, image);
       return true;
     } on DioException catch (e) {
-      errorMessage.value = _message(e);
+      if (saved != null && image != null) {
+        // The product exists now; only the picture is missing.
+        savedWithoutImage.value = saved;
+        errorMessage.value =
+            "Product saved, but the image didn't upload: ${_message(e)} Tap Save to try again.";
+      } else {
+        errorMessage.value = _message(e);
+      }
       return false;
     } finally {
       isSaving.value = false;
@@ -104,6 +128,9 @@ class AdminController extends GetxController {
       return false;
     }
   }
+
+  /// The product's current picture (for the edit form), or null.
+  Future<Uint8List?> loadImage(String productId) => _service.getImage(productId);
 
   Future<void> logout() => _tokens.clear();
 

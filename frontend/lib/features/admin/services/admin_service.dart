@@ -1,5 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
 import '../../../core/network/api_client.dart';
 import '../models/admin_stats.dart';
+import '../models/picked_image.dart';
 import '../models/product.dart';
 
 /// HTTP calls for the admin screens. No UI and no state here.
@@ -68,5 +73,34 @@ class AdminService {
       queryParameters: {'available': available},
     );
     return Product.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  /// POST /api/v1/admin/products/{id}/image (multipart, field "image").
+  /// Adds the product's picture, or replaces the old one.
+  Future<void> uploadImage(String id, PickedImage image) async {
+    final type = image.contentType!.split('/');
+    final form = FormData.fromMap({
+      'image': MultipartFile.fromBytes(
+        image.bytes,
+        filename: image.fileName,
+        // The server checks this type, so it must be set (not octet-stream).
+        contentType: DioMediaType(type[0], type[1]),
+      ),
+    });
+    await _api.dio.post('/admin/products/$id/image', data: form);
+  }
+
+  /// GET /api/v1/products/{id}/image: the current picture, or null if none.
+  Future<Uint8List?> getImage(String id) async {
+    try {
+      final response = await _api.dio.get<List<int>>(
+        '/products/$id/image',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final bytes = response.data;
+      return bytes == null || bytes.isEmpty ? null : Uint8List.fromList(bytes);
+    } on DioException {
+      return null; // 404 = no picture yet
+    }
   }
 }

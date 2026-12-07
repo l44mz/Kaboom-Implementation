@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -7,6 +8,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/app_snackbar.dart';
 import '../controllers/admin_controller.dart';
+import '../models/picked_image.dart';
 import '../models/product.dart';
 import '../widgets/dashed_upload_box.dart';
 
@@ -34,13 +36,30 @@ class _AddProductScreenState extends State<AddProductScreen> {
   String _category = Product.categories.first;
   bool _available = true;
 
+  /// The new picture to upload on Save (null = keep the current one).
+  PickedImage? _image;
+
+  /// What the upload box shows: the new picture, or the product's current one.
+  Uint8List? _shownImage;
+
+  /// The product being edited. Starts as [widget.product]; after a save whose
+  /// picture failed to upload it becomes that new product, so Save retries
+  /// the picture instead of adding the product twice.
+  Product? _existing;
+
   bool get _isEdit => widget.product != null;
 
   @override
   void initState() {
     super.initState();
     final p = widget.product;
+    _existing = p;
     if (p != null) {
+      _controller.loadImage(p.id).then((bytes) {
+        if (mounted && _image == null && bytes != null) {
+          setState(() => _shownImage = bytes);
+        }
+      });
       _nameController.text = p.name;
       _priceController.text = '${p.price}';
       _descriptionController.text = p.description ?? '';
@@ -63,20 +82,50 @@ class _AddProductScreenState extends State<AddProductScreen> {
     if (!_formKey.currentState!.validate()) return;
 
     final ok = await _controller.saveProduct(
-      existing: widget.product,
+      existing: _existing,
       name: _nameController.text,
       category: _category,
       price: int.parse(_priceController.text.trim()),
       description: _descriptionController.text,
       available: _available,
+      image: _image,
     );
     if (!mounted) return;
+    final savedWithoutImage = _controller.savedWithoutImage.value;
+    if (savedWithoutImage != null) _existing = savedWithoutImage;
 
     if (ok) {
       context.pop(true); // the dashboard shows a message and reloads
     } else {
       showAppSnackBar(context, _controller.errorMessage.value ?? '', isError: true);
     }
+  }
+
+  Future<void> _pickImage() async {
+    final PlatformFile? file;
+    try {
+      file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: PickedImage.extensions,
+      );
+    } catch (_) {
+      if (mounted) {
+        showAppSnackBar(context, "Couldn't open your files.", isError: true);
+      }
+      return;
+    }
+    if (file == null) return; // cancelled
+    final image = PickedImage(bytes: await file.readAsBytes(), fileName: file.name);
+    if (!mounted) return;
+    final problem = image.problem;
+    if (problem != null) {
+      showAppSnackBar(context, problem, isError: true);
+      return;
+    }
+    setState(() {
+      _image = image;
+      _shownImage = image.bytes;
+    });
   }
 
   Widget _label(String text) => Padding(
@@ -116,13 +165,8 @@ class _AddProductScreenState extends State<AddProductScreen> {
                 ),
                 const SizedBox(height: 24),
 
-                // Image (not supported by the backend yet)
-                DashedUploadBox(
-                  onTap: () => showAppSnackBar(
-                    context,
-                    "Image upload isn't available yet.",
-                  ),
-                ),
+                // Image (uploaded after the product is saved)
+                DashedUploadBox(onTap: _pickImage, image: _shownImage),
                 const SizedBox(height: 24),
 
                 // Name
