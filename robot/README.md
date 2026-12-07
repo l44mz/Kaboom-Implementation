@@ -1,7 +1,9 @@
 # Kaboom robot
 
-Python code that runs on the Raspberry Pi inside the robot. It watches the user with the
-camera and decides whether they are **FOCUSED**, **DISTRACTED**, or **AWAY**.
+Python code that runs on the Raspberry Pi inside the robot. It pairs with the backend,
+waits for a focus session started in the app, watches the user with the camera, decides
+whether they are **FOCUSED**, **DISTRACTED**, or **AWAY**, reports it to the backend and
+shows Sparky's matching face on its screen.
 
 ## Folder layout
 
@@ -12,10 +14,22 @@ robot/
 ├── pyproject.toml             ruff and pytest settings
 ├── kaboom_robot/
 │   ├── config.py              loads config.yaml
-│   ├── main.py                robot program (later: pairing, sessions, display)
-│   ├── buffer.py              offline buffer (later)
-│   ├── api/                   backend calls (later)
-│   ├── display/               robot faces (later)
+│   ├── main.py                the robot program: pairing, sessions, detection, face
+│   ├── device_id.py           the Pi's serial number, used for pairing
+│   ├── camera_runner.py       older standalone camera-mode runner (laptop webcam)
+│   ├── buffer.py              offline buffer (empty, not used yet)
+│   ├── api/
+│   │   ├── backend.py         HTTP calls: pairing, device tokens, active session, states
+│   │   └── robot_socket.py    STOMP-over-WebSocket client for the states
+│   ├── display/
+│   │   ├── face.py            Sparky's animated face (Pillow), same faces as the app
+│   │   ├── face_screen.py     draws the face on the screen in a background thread
+│   │   ├── pairing_screen.py  the 6-digit pairing code screen
+│   │   ├── ili9486.py         driver for the 3.5-inch 480 x 320 screen (ILI9486 / ST7796S)
+│   │   ├── ili9486_par.c      the fast part of the driver, built into libili9486.so
+│   │   ├── screen_test.py     checks the screen wiring
+│   │   ├── face_demo.py       shows the face (screen, window or PNG frames)
+│   │   └── face_follow.py     face follows the camera, without the backend
 │   └── vision/
 │       ├── camera.py          laptop / USB webcam or Pi Camera Module
 │       ├── face_tracker.py    MediaPipe Face Landmarker, one frame in, numbers out
@@ -24,7 +38,9 @@ robot/
 │       ├── calibration.py     learns the user's normal working pose
 │       ├── state_machine.py   FOCUSED / DISTRACTED / AWAY over time
 │       ├── download_model.py  downloads the model file
-│       └── demo.py            live test window
+│       ├── demo.py            live test window
+│       ├── accuracy.py        accuracy test with a real person (see below)
+│       └── scoring.py         scores detected states against the real ones
 └── tests/                     pytest, no camera needed
 ```
 
@@ -43,7 +59,8 @@ The first time, macOS asks to let the Terminal use the camera. Allow it, then ru
 
 ## Run it on the Raspberry Pi
 
-Needs **64-bit** Raspberry Pi OS (`uname -m` prints `aarch64`).
+Needs **64-bit** Raspberry Pi OS (`uname -m` prints `aarch64`) and Python 3.12.
+Keep `mediapipe==0.10.18` from `requirements.txt`: newer versions crash on the Pi 4.
 
 ```bash
 sudo apt update
@@ -56,6 +73,33 @@ python -m kaboom_robot.vision.download_model
 cp config.example.yaml config.yaml             # then set camera.source to picamera2 for the ribbon camera
 python -m kaboom_robot.vision.demo --no-window # over SSH; drop --no-window with a screen attached
 ```
+
+Build the screen driver once:
+
+```bash
+gcc -O2 -shared -fPIC -o kaboom_robot/display/libili9486.so kaboom_robot/display/ili9486_par.c
+python -m kaboom_robot.display.screen_test     # checks the wiring and the colours
+```
+
+## Run the robot
+
+Set `api.base_url` in `config.yaml` to the backend, for example
+`https://kaboom-implementation-production.up.railway.app/api/v1`, then:
+
+```bash
+python -m kaboom_robot.main            # face on the screen, text in the terminal
+python -m kaboom_robot.main --window   # also shows the live camera (Pi desktop or VNC)
+python -m kaboom_robot.main --no-face  # without the screen
+```
+
+Screen options: `--invert` (black shows as white), `--swap-rb` (red and blue swapped),
+`--rotation landscape_flipped`. To pair with another account, run once with `--forget-pairing`.
+
+The first time, the screen shows a 6-digit code. In the app, open **Account**, **Connect
+Robot** and type it. The robot saves its id and tokens in `~/.kaboom_robot/device_tokens.json`,
+so next time it starts already paired. It then waits for a session started in the app (with
+the robot chosen), watches the user, and sends each state over the WebSocket (STOMP), or over
+HTTP if the socket is down.
 
 ## How the detection decides
 
