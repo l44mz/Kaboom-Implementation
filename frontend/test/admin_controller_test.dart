@@ -211,4 +211,41 @@ void main() {
       expect(big.problem, 'The image must be 5 MB or less.');
     });
   });
+
+  group('deleting a product', () {
+    test('removes it from the list', () async {
+      final backend = FakeBackend()
+        ..on('GET', '/admin/dashboard/stats',
+            {'totalUsers': 1, 'sessionsToday': 0, 'robotsOnline': 0, 'storeProducts': 2})
+        ..on('GET', '/admin/products', [product('p-1'), product('p-2')])
+        ..on('DELETE', '/admin/products/p-1', null, status: 204);
+      final admin = AdminController(api: backend.client());
+      await admin.loadAll();
+
+      final ok = await admin.deleteProduct(admin.products.first);
+
+      expect(ok, isTrue);
+      expect(admin.products.map((p) => p.id), ['p-2']);
+      expect(backend.requests.last.method, 'DELETE');
+    });
+
+    test('a product someone bought is kept, with a clear message', () async {
+      final backend = FakeBackend()
+        ..on('GET', '/admin/dashboard/stats',
+            {'totalUsers': 1, 'sessionsToday': 0, 'robotsOnline': 0, 'storeProducts': 1})
+        ..on('GET', '/admin/products', [product('p-1')])
+        ..on('DELETE', '/admin/products/p-1',
+            {'message': 'Product has been purchased; hide it instead of deleting it'},
+            status: 409);
+      final admin = AdminController(api: backend.client());
+      await admin.loadAll();
+
+      final ok = await admin.deleteProduct(admin.products.first);
+
+      expect(ok, isFalse);
+      expect(admin.products, hasLength(1));
+      expect(admin.errorMessage.value,
+          "Someone already bought this product, so it can't be deleted. Hide it instead.");
+    });
+  });
 }

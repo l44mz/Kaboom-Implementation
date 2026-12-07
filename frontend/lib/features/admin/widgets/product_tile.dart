@@ -6,18 +6,20 @@ import '../../../core/theme/app_theme.dart';
 import '../models/product.dart';
 
 /// One row in "Store products": icon, name, category · price,
-/// a Visible/Hidden chip (tap to switch) and an edit button.
+/// a Visible/Hidden chip (tap to switch), an edit button and a delete button.
 class ProductTile extends StatelessWidget {
   const ProductTile({
     super.key,
     required this.product,
     this.onEdit,
     this.onToggleVisibility,
+    this.onDelete,
   });
 
   final Product product;
   final VoidCallback? onEdit;
   final VoidCallback? onToggleVisibility;
+  final VoidCallback? onDelete;
 
   static const _visibleColor = Color(0xFF5CC8F5);
 
@@ -130,6 +132,13 @@ class ProductTile extends StatelessWidget {
             tooltip: 'Edit product'.tr,
             icon: const Icon(Icons.edit_outlined, color: AppColors.textMuted),
             onPressed: onEdit,
+          ),
+
+          // Delete
+          IconButton(
+            tooltip: 'Delete product'.tr,
+            icon: const Icon(Icons.delete_outline, color: AppColors.away),
+            onPressed: onDelete,
           ),
         ],
       ),

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
 
-/// A row of pill buttons where one is selected, like "All  Hats  Screens  Kaboom FX"
+/// A row of pill buttons where one is selected, like "All  Hats  Screens  By Holberton"
 /// or "Day  Week  Month  All time". Scrolls sideways on small phones.
 class FilterPills<T> extends StatelessWidget {
   const FilterPills({
