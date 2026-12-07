@@ -74,6 +74,8 @@ const Map<String, String> ar = {
   'Change': 'تغيير',
   'Choose the robot or phone camera to start': 'اختر الروبوت أو كاميرا الجوال للبدء',
   'Choose': 'اختر',
+  'Looking for your face. The timer starts when the camera sees you.':
+      'نبحث عن وجهك. يبدأ المؤقت عندما تراك الكاميرا.',
   'Session length': 'مدة الجلسة',
   '@minutes minutes': '@minutes دقيقة',
   'Sparky is waiting\nfor you': 'سباركي\nبانتظارك',
