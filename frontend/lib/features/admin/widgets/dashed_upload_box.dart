@@ -1,18 +1,23 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/app_colors.dart';
 
-/// The dashed "Upload product image" box.
+/// The dashed "Upload product image" box. Shows [image] once one is chosen.
 class DashedUploadBox extends StatelessWidget {
-  const DashedUploadBox({super.key, required this.onTap});
+  const DashedUploadBox({super.key, required this.onTap, this.image});
 
   final VoidCallback onTap;
+
+  /// The chosen (or current) picture; null shows the upload hint.
+  final Uint8List? image;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Upload product image',
+      label: image == null ? 'Upload product image' : 'Change product image',
       child: Material(
         color: Colors.transparent,
         child: InkWell(
@@ -21,13 +26,28 @@ class DashedUploadBox extends StatelessWidget {
           child: CustomPaint(
             painter: _DashedBorderPainter(color: AppColors.primary, radius: 16),
             child: Container(
-              height: 150,
+              height: image == null ? 150 : 200,
               width: double.infinity,
               decoration: BoxDecoration(
                 color: AppColors.field,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Column(
+              child: image == null ? const _Hint() : _Preview(image!),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Before a picture is chosen.
+class _Hint extends StatelessWidget {
+  const _Hint();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(Icons.file_upload_outlined,
@@ -36,13 +56,42 @@ class DashedUploadBox extends StatelessWidget {
                   Text('Upload product image',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
                   SizedBox(height: 4),
-                  Text('PNG or JPG, up to 2 MB',
+                  Text('PNG, JPG or WebP, up to 5 MB',
                       style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
                 ],
+              );
+  }
+}
+
+/// The chosen picture, with a hint that tapping changes it.
+class _Preview extends StatelessWidget {
+  const _Preview(this.bytes);
+
+  final Uint8List bytes;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.memory(
+                bytes,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const Center(
+                  child: Text("Can't show this image",
+                      style: TextStyle(color: AppColors.textMuted)),
+                ),
               ),
             ),
           ),
-        ),
+          const SizedBox(height: 8),
+          const Text('Tap to change',
+              style: TextStyle(fontSize: 13, color: AppColors.textMuted)),
+        ],
       ),
     );
   }
