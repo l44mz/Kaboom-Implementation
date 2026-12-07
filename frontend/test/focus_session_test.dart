@@ -172,7 +172,7 @@ void main() {
 
       expect(find.text('15:00'), findsOneWidget);
       expect(
-        find.text('Looking for your face. The timer starts when the camera sees you.'),
+        find.text('Show your face to start the timer'),
         findsOneWidget,
       );
       // Paused on the server too, so the waiting time doesn't count there.
@@ -196,7 +196,7 @@ void main() {
       await tester.pump();
       expect(service.resumeCalls, 1);
       expect(
-        find.text('Looking for your face. The timer starts when the camera sees you.'),
+        find.text('Show your face to start the timer'),
         findsNothing,
       );
       expect(find.text(FocusState.focused.message), findsOneWidget);
