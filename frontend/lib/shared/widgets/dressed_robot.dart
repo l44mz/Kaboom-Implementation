@@ -10,7 +10,9 @@ import 'robot_face.dart';
 ///   - screen: with a picture, Sparky becomes that picture (a whole new look,
 ///             like the community designs); without one, a round badge on the
 ///             bottom-left corner
-///   - effect: a round badge on the bottom-right corner (By Holberton)
+///   - effect (shown as "By Holberton"): with a picture, Sparky becomes that
+///             picture too, and it wins over a screen picture; without one, a
+///             round badge on the bottom-right corner
 /// With nothing equipped it looks exactly like [RobotFace].
 class DressedRobot extends StatelessWidget {
   const DressedRobot({
@@ -37,8 +39,10 @@ class DressedRobot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A screen with a picture replaces the face (a "skin").
-    final skin = screen?.image;
+    // A By Holberton (effect) or screen item with a picture replaces the face
+    // (a "skin"). If both have one, the By Holberton design wins.
+    final skinFromEffect = effect?.image != null;
+    final skin = effect?.image ?? screen?.image;
     final faceHeight = skin == null ? width * 188 / 272 : width * 0.88;
     final hatSize = width * 0.42;
     final badge = width * 0.22;
@@ -46,8 +50,10 @@ class DressedRobot extends StatelessWidget {
     // Room above the face for the hat (it overlaps the head by a third),
     // and below for half of the badges.
     final top = hat == null ? 0.0 : hatSize * 0.66;
-    final screenBadge = skin == null && screen != null;
-    final bottom = (!screenBadge && effect == null) ? 0.0 : badge / 2;
+    // A badge shows only for an item that isn't the skin.
+    final screenBadge = screen != null && (skinFromEffect || screen?.image == null);
+    final effectBadge = effect != null && !skinFromEffect;
+    final bottom = (!screenBadge && !effectBadge) ? 0.0 : badge / 2;
 
     return SizedBox(
       width: width,
@@ -84,7 +90,7 @@ class DressedRobot extends StatelessWidget {
               left: width * 0.04,
               child: _Badge(item: screen!, size: badge, fallback: Icons.tv),
             ),
-          if (effect != null)
+          if (effectBadge)
             Positioned(
               top: top + faceHeight - badge / 2,
               right: width * 0.04,
