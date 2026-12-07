@@ -11,10 +11,14 @@ final _png = base64Decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
 );
 
-Widget _robot({WornItem? screen}) => MaterialApp(
+Widget _robot({WornItem? screen, WornItem? effect}) => MaterialApp(
   home: Scaffold(
     body: Center(
-      child: DressedRobot(expression: RobotExpression.ready, screen: screen),
+      child: DressedRobot(
+        expression: RobotExpression.ready,
+        screen: screen,
+        effect: effect,
+      ),
     ),
   ),
 );
@@ -45,5 +49,24 @@ void main() {
 
     expect(find.byType(RobotFace), findsOneWidget);
     expect(find.byKey(const ValueKey('robot-skin')), findsNothing);
+  });
+
+  testWidgets("a By Holberton design with a picture becomes Sparky's look too", (tester) async {
+    await tester.pumpWidget(
+      _robot(effect: WornItem(productId: 'p2', category: 'effect', image: _png)),
+    );
+
+    expect(find.byKey(const ValueKey('robot-skin')), findsOneWidget);
+    expect(find.byType(RobotFace), findsNothing);
+    expect(find.byIcon(Icons.auto_awesome), findsNothing); // no badge
+  });
+
+  testWidgets('a By Holberton item without a picture stays a badge', (tester) async {
+    await tester.pumpWidget(
+      _robot(effect: const WornItem(productId: 'p2', category: 'effect')),
+    );
+
+    expect(find.byKey(const ValueKey('robot-skin')), findsNothing);
+    expect(find.byIcon(Icons.auto_awesome), findsOneWidget);
   });
 }
