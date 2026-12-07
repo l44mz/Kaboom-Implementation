@@ -17,7 +17,7 @@ class RobotLook {
   final RobotAccessory accessory;
   final Color screenColor;
 
-  /// Kaboom FX items make Sparky glow in this colour.
+  /// By Holberton items make Sparky glow in this colour.
   final Color? glowColor;
 
   /// Picks the look from a shop item's name and category (hat, screen or effect).
@@ -94,7 +94,7 @@ class _MiniRobotPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final head = RRect.fromRectAndRadius(_headRect, const Radius.circular(18));
 
-    // Glow: always a soft blue one, stronger and coloured for Kaboom FX.
+    // Glow: always a soft blue one, stronger and coloured for By Holberton items.
     final glow = look.glowColor ?? AppColors.primary;
     canvas.drawRRect(
       head.inflate(look.glowColor == null ? 2.0 : 6.0),
