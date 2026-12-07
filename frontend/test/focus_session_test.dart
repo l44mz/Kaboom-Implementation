@@ -8,7 +8,47 @@ import 'package:kaboom_app/features/session/models/focus_session.dart';
 import 'package:kaboom_app/features/session/models/focus_state.dart';
 import 'package:kaboom_app/features/session/models/session_clock.dart';
 import 'package:kaboom_app/features/session/screens/focus_session_screen.dart';
+import 'package:kaboom_app/features/session/services/camera_session_service.dart';
 import 'package:kaboom_app/features/session/services/session_service.dart';
+
+/// A camera-mode service that never calls the network. It writes down every call
+/// in order, can hold the pause call until the test lets it finish, and answers
+/// "Sparky exploded" once [explodeOnAway] Away states were sent.
+class FakeCameraService extends CameraSessionService {
+  FakeCameraService({this.explodeOnAway = 99}) : super(ApiClient(TokenStorage()));
+
+  final int explodeOnAway;
+  final calls = <String>[];
+  Completer<void>? holdPause;
+  int _awaySent = 0;
+
+  @override
+  Future<void> pauseSession(String sessionId) async {
+    calls.add('pause start');
+    await holdPause?.future;
+    calls.add('pause done');
+  }
+
+  @override
+  Future<void> resumeSession(String sessionId) async {
+    calls.add('resume');
+  }
+
+  @override
+  Future<int> endSession(String sessionId) async => 0;
+
+  @override
+  Future<bool> sendState(
+    String sessionId, {
+    required FocusState state,
+    required int sequence,
+    bool heartbeat = false,
+  }) async {
+    calls.add('state ${state.name}');
+    if (state == FocusState.away && !heartbeat) _awaySent++;
+    return _awaySent >= explodeOnAway;
+  }
+}
 
 /// A SessionService that never calls the network, so taps on Pause / End
 /// don't start real HTTP requests (and their timers) inside the tests.
@@ -200,6 +240,77 @@ void main() {
         findsNothing,
       );
       expect(find.text(FocusState.focused.message), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('camera session talks to the server', () {
+    Future<(FakeCameraService, StreamController<FocusState>)> open(
+        WidgetTester tester, FakeCameraService service) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final camera = StreamController<FocusState>();
+      addTearDown(camera.close);
+      await tester.pumpWidget(MaterialApp(
+        home: FocusSessionScreen(
+          session: FocusSession(
+            id: 'cam-2',
+            plannedDurationSeconds: 900,
+            startTime: DateTime.now(),
+            status: 'active',
+            source: FocusSession.cameraSource,
+          ),
+          states: camera.stream,
+          service: service,
+        ),
+      ));
+      await tester.pump();
+      return (service, camera);
+    }
+
+    testWidgets('a fast face waits for the pause to finish before resuming',
+        (tester) async {
+      final service = FakeCameraService()..holdPause = Completer<void>();
+      final (_, camera) = await open(tester, service);
+
+      // The face is found while the pause call is still on its way.
+      camera.add(FocusState.focused);
+      await tester.pump();
+      expect(service.calls, ['pause start']);
+
+      service.holdPause!.complete();
+      await tester.pump();
+      // Pause first, then resume, then the first state: never the other way round.
+      expect(service.calls, ['pause start', 'pause done', 'resume', 'state focused']);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets("Sparky's explosion waits for the user to come back", (tester) async {
+      final (service, camera) = await open(tester, FakeCameraService(explodeOnAway: 2));
+      const kaboom = 'KABOOM! Too many distractions. Back to work!';
+
+      camera.add(FocusState.focused);
+      await tester.pump();
+      for (final state in [FocusState.away, FocusState.focused, FocusState.away]) {
+        camera.add(state);
+        await tester.pump();
+      }
+      expect(service.calls.where((c) => c == 'state away').length, 2);
+      expect(find.text(kaboom), findsOneWidget);
+
+      // Still away after more than 5 seconds: the explosion stays on screen for
+      // when they look back. (The screen reads the real clock, so this really waits.)
+      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 6)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(kaboom), findsOneWidget);
+
+      // Back: they see it now (for 5 more seconds).
+      camera.add(FocusState.focused);
+      await tester.pump();
+      expect(find.text(kaboom), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox());
     });
