@@ -23,7 +23,7 @@ class ShopItem {
     'all': 'All',
     'hat': 'Hats',
     'screen': 'Screens',
-    'effect': 'Kaboom FX',
+    'effect': 'By Holberton',
   };
 
   /// Builds an item from GET /products (the Product JSON).

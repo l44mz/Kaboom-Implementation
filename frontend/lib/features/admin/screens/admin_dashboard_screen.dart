@@ -79,6 +79,41 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     }
   }
 
+  /// Asks first, then deletes [product] for good.
+  Future<void> _delete(Product product) async {
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: Text('Delete @name?'.trParams({'name': product.name})),
+        content: Text(
+          "This removes it from the Store for good. You can't undo this.".tr,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialog).pop(false),
+            child: Text('Cancel'.tr),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.away),
+            onPressed: () => Navigator.of(dialog).pop(true),
+            child: Text('Delete'.tr),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+
+    final ok = await _controller.deleteProduct(product);
+    if (!mounted) return;
+    if (ok) {
+      showAppSnackBar(context, '@name deleted.'.trParams({'name': product.name}));
+      _controller.loadAll(); // the "Store products" number changes too
+    } else {
+      showAppSnackBar(context, _controller.errorMessage.value ?? '', isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final wide =
@@ -93,6 +128,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 onSeeAll: () => _show(AdminSection.products),
                 onEdit: _openForm,
                 onToggle: _toggle,
+                onDelete: _delete,
                 showMenu: !wide,
               )
             : _ProductsPage(
@@ -100,6 +136,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 onAdd: () => _openForm(),
                 onEdit: _openForm,
                 onToggle: _toggle,
+                onDelete: _delete,
                 showMenu: !wide,
               ),
       ),
@@ -349,6 +386,7 @@ class _OverviewPage extends StatelessWidget {
     required this.onSeeAll,
     required this.onEdit,
     required this.onToggle,
+    required this.onDelete,
     required this.showMenu,
   });
 
@@ -356,6 +394,7 @@ class _OverviewPage extends StatelessWidget {
   final VoidCallback onSeeAll;
   final ValueChanged<Product> onEdit;
   final ValueChanged<Product> onToggle;
+  final ValueChanged<Product> onDelete;
   final bool showMenu;
 
   static const _robotColor = Color(0xFF5CC8F5);
@@ -447,6 +486,7 @@ class _OverviewPage extends StatelessWidget {
             onRetry: controller.loadAll,
             onEdit: onEdit,
             onToggle: onToggle,
+            onDelete: onDelete,
           ),
         ],
       );
@@ -460,6 +500,7 @@ class _ProductsPage extends StatelessWidget {
     required this.onAdd,
     required this.onEdit,
     required this.onToggle,
+    required this.onDelete,
     required this.showMenu,
   });
 
@@ -467,6 +508,7 @@ class _ProductsPage extends StatelessWidget {
   final VoidCallback onAdd;
   final ValueChanged<Product> onEdit;
   final ValueChanged<Product> onToggle;
+  final ValueChanged<Product> onDelete;
   final bool showMenu;
 
   @override
@@ -507,6 +549,7 @@ class _ProductsPage extends StatelessWidget {
             onRetry: controller.loadAll,
             onEdit: onEdit,
             onToggle: onToggle,
+            onDelete: onDelete,
           ),
         ],
       ),
@@ -524,6 +567,7 @@ class _ProductList extends StatelessWidget {
     required this.onRetry,
     required this.onEdit,
     required this.onToggle,
+    required this.onDelete,
   });
 
   final bool loading;
@@ -533,6 +577,7 @@ class _ProductList extends StatelessWidget {
   final Future<void> Function() onRetry;
   final ValueChanged<Product> onEdit;
   final ValueChanged<Product> onToggle;
+  final ValueChanged<Product> onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -565,6 +610,7 @@ class _ProductList extends StatelessWidget {
             product: p,
             onEdit: () => onEdit(p),
             onToggleVisibility: () => onToggle(p),
+            onDelete: () => onDelete(p),
           ),
       ],
     );

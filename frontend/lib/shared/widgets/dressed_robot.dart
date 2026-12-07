@@ -10,7 +10,7 @@ import 'robot_face.dart';
 ///   - screen: with a picture, Sparky becomes that picture (a whole new look,
 ///             like the community designs); without one, a round badge on the
 ///             bottom-left corner
-///   - effect: a round badge on the bottom-right corner (Kaboom FX)
+///   - effect: a round badge on the bottom-right corner (By Holberton)
 /// With nothing equipped it looks exactly like [RobotFace].
 class DressedRobot extends StatelessWidget {
   const DressedRobot({

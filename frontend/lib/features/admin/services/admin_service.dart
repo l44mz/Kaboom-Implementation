@@ -75,6 +75,12 @@ class AdminService {
     return Product.fromJson(response.data as Map<String, dynamic>);
   }
 
+  /// DELETE /api/v1/admin/products/{id}
+  /// The server refuses (409) when someone already bought the product.
+  Future<void> deleteProduct(String id) async {
+    await _api.dio.delete('/admin/products/$id');
+  }
+
   /// POST /api/v1/admin/products/{id}/image (multipart, field "image").
   /// Adds the product's picture, or replaces the old one.
   Future<void> uploadImage(String id, PickedImage image) async {
