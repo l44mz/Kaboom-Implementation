@@ -72,6 +72,8 @@ const Map<String, String> ar = {
   'With: phone camera': 'مع: كاميرا الهاتف',
   'With: Sparky robot': 'مع: الروبوت سباركي',
   'Change': 'تغيير',
+  'Choose the robot or phone camera to start': 'اختر الروبوت أو كاميرا الجوال للبدء',
+  'Choose': 'اختر',
   'Session length': 'مدة الجلسة',
   '@minutes minutes': '@minutes دقيقة',
   'Sparky is waiting\nfor you': 'سباركي\nبانتظارك',

@@ -66,6 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _startSession() async {
+    // No robot or phone camera picked yet: send the user to pick one.
+    if (!FocusModeController.to.hasChosen) {
+      context.push(AppRoutes.focusMode);
+      return;
+    }
     setState(() => _isStarting = true);
     try {
       // Robot mode: Sparky watches. Phone mode: the phone's camera watches (camera session).
@@ -162,10 +167,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          PrimaryButton(
-            label: 'Start Session'.tr,
-            onPressed: _startSession,
-            isLoading: _isStarting,
+          // Off until the user picks the robot or the phone camera.
+          Obx(
+            () => PrimaryButton(
+              label: 'Start Session'.tr,
+              onPressed: FocusModeController.to.hasChosen ? _startSession : null,
+              isLoading: _isStarting,
+            ),
           ),
           const SizedBox(height: 4),
           const _ModeLine(),
@@ -176,6 +184,7 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 /// "With: Sparky robot · Change" under the Start button, so the user knows who will watch.
+/// Before any choice: "Choose the robot or phone camera to start · Choose".
 class _ModeLine extends StatelessWidget {
   const _ModeLine();
 
@@ -183,6 +192,26 @@ class _ModeLine extends StatelessWidget {
   Widget build(BuildContext context) {
     final modes = FocusModeController.to;
     return Obx(() {
+      if (!modes.hasChosen) {
+        return Row(
+          key: const ValueKey('choose-mode'),
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.info_outline, size: 16, color: AppColors.distracted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'Choose the robot or phone camera to start'.tr,
+                style: const TextStyle(fontSize: 13, color: AppColors.distracted),
+              ),
+            ),
+            TextButton(
+              onPressed: () => context.push(AppRoutes.focusMode),
+              child: Text('Choose'.tr),
+            ),
+          ],
+        );
+      }
       final phone = modes.usesPhone;
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
