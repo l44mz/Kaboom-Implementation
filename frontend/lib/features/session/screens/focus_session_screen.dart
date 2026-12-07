@@ -426,7 +426,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
                 fraction: clock.remainingFraction(now),
                 time: SessionClock.format(clock.remainingSeconds(now)),
                 message: _waitingForFace
-                    ? 'Looking for your face. The timer starts when the camera sees you.'.tr
+                    ? 'Show your face to start the timer'.tr
                     : clock.isPaused
                     ? 'Session paused'.tr
                     : _showingKaboom
@@ -681,13 +681,19 @@ class _TimerRing extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary,
+              // Narrower than the ring, so a long message wraps inside the circle.
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 210),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ),
             ],
