@@ -25,6 +25,14 @@ Future<void> closeMenuThen(
   go(router);
 }
 
+/// Forgets the login and goes back to Log In. Used by the menu and the admin dashboard.
+Future<void> logOut(BuildContext context) async {
+  await TokenStorage().clear();
+  if (!context.mounted) return;
+  if (Get.isRegistered<UserController>()) Get.find<UserController>().clear();
+  context.go(AppRoutes.login);
+}
+
 /// The side menu (Figma "Menu Open").
 class AppDrawer extends StatelessWidget {
   const AppDrawer({super.key});
@@ -132,12 +140,7 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
-  Future<void> _logout(BuildContext context) async {
-    await TokenStorage().clear();
-    if (!context.mounted) return;
-    if (Get.isRegistered<UserController>()) Get.find<UserController>().clear();
-    context.go(AppRoutes.login);
-  }
+  Future<void> _logout(BuildContext context) => logOut(context);
 }
 
 /// Avatar, greeting and coin balance at the top of the menu.

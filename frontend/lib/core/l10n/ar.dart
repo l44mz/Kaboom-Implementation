@@ -303,4 +303,11 @@ const Map<String, String> ar = {
   'Sparky is yours!': 'سباركي أصبح لك!',
   'Start a focus session and Sparky will watch with you.': 'ابدأ جلسة تركيز وسيراقب سباركي معك.',
   'Done': 'تم',
+  // Admin dashboard
+  'Overview': 'نظرة عامة',
+  'Products': 'المنتجات',
+  'Back to app': 'العودة إلى التطبيق',
+  'See all products': 'عرض كل المنتجات',
+  'Everything in the Store, hidden ones too': 'كل ما في المتجر، حتى المخفي منه',
+  'More': 'المزيد',
 };
