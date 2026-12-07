@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:get/get.dart';
+import 'package:get/get.dart' hide FormData;
 import 'package:kaboom_app/features/admin/controllers/admin_controller.dart';
+import 'package:kaboom_app/features/admin/models/picked_image.dart';
 
 import 'helpers/fake_backend.dart';
 
@@ -122,5 +126,89 @@ void main() {
     expect(AdminController.validatePrice('abc'), isNotNull);
     expect(AdminController.validatePrice('0'), isNotNull);
     expect(AdminController.validatePrice('50'), isNull);
+  });
+
+  group('product picture', () {
+    final png = PickedImage(
+      bytes: Uint8List.fromList([137, 80, 78, 71]),
+      fileName: 'Sparky.PNG',
+    );
+
+    test('is uploaded after the product is added, as image/png', () async {
+      final backend = FakeBackend()
+        ..on('POST', '/admin/products', product('p-9'))
+        ..on('POST', '/admin/products/p-9/image', null, status: 204);
+      final admin = AdminController(api: backend.client());
+
+      final ok = await admin.saveProduct(
+        name: 'Party hat',
+        category: 'hat',
+        price: 50,
+        available: true,
+        image: png,
+      );
+
+      expect(ok, isTrue);
+      final form = backend.sentTo('POST', '/admin/products/p-9/image').single.body as FormData;
+      final file = form.files.single;
+      expect(file.key, 'image');
+      expect(file.value.filename, 'Sparky.PNG');
+      expect(file.value.contentType.toString(), 'image/png');
+      expect(admin.savedWithoutImage.value, isNull);
+    });
+
+    test('no picture picked = no upload', () async {
+      final backend = FakeBackend()..on('POST', '/admin/products', product('p-9'));
+      final admin = AdminController(api: backend.client());
+
+      await admin.saveProduct(name: 'Party hat', category: 'hat', price: 50, available: true);
+
+      expect(backend.sentTo('POST', '/admin/products/p-9/image'), isEmpty);
+    });
+
+    test('if only the picture fails, the saved product is remembered', () async {
+      final backend = FakeBackend()
+        ..on('POST', '/admin/products', product('p-9'))
+        ..on('POST', '/admin/products/p-9/image', {'message': 'Too big'}, status: 400);
+      final admin = AdminController(api: backend.client());
+
+      final ok = await admin.saveProduct(
+        name: 'Party hat',
+        category: 'hat',
+        price: 50,
+        available: true,
+        image: png,
+      );
+
+      expect(ok, isFalse);
+      expect(admin.savedWithoutImage.value?.id, 'p-9');
+      expect(admin.errorMessage.value, contains("didn't upload"));
+    });
+
+    test('a wrong file type is refused before anything is sent', () async {
+      final backend = FakeBackend();
+      final admin = AdminController(api: backend.client());
+
+      final ok = await admin.saveProduct(
+        name: 'Party hat',
+        category: 'hat',
+        price: 50,
+        available: true,
+        image: PickedImage(bytes: Uint8List.fromList([1]), fileName: 'notes.gif'),
+      );
+
+      expect(ok, isFalse);
+      expect(admin.errorMessage.value, 'Pick a PNG, JPG or WebP image.');
+      expect(backend.requests, isEmpty);
+    });
+
+    test('content types and size limit', () {
+      expect(PickedImage.contentTypeFor('a.jpeg'), 'image/jpeg');
+      expect(PickedImage.contentTypeFor('a.JPG'), 'image/jpeg');
+      expect(PickedImage.contentTypeFor('a.webp'), 'image/webp');
+      expect(PickedImage.contentTypeFor('a'), isNull);
+      final big = PickedImage(bytes: Uint8List(PickedImage.maxBytes + 1), fileName: 'big.png');
+      expect(big.problem, 'The image must be 5 MB or less.');
+    });
   });
 }

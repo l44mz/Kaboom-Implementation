@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:get/get.dart';
 
 import '../../../core/router/app_router.dart';
 import '../../../core/theme/app_colors.dart';
@@ -113,16 +114,16 @@ class _SplashScreenState extends State<SplashScreen> with TickerProviderStateMix
               opacity: _textFade,
               child: SlideTransition(
                 position: _textSlide,
-                child: const Column(
+                child: Column(
                   children: [
-                    Text('KABOOM!',
+                    Text('KABOOM!'.tr,
                         style: TextStyle(
                             fontSize: 40,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 2,
                             color: AppColors.textPrimary)),
                     SizedBox(height: 6),
-                    Text('Focus with Sparky',
+                    Text('Focus with Sparky'.tr,
                         style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w300,
