@@ -18,6 +18,8 @@ enum FocusMode {
 }
 
 /// The user's choice between the robot and the phone camera.
+/// There is no choice until the user makes one, and a session can't start
+/// without it (Home keeps Start Session off).
 /// Shared by Home (which session to start) and the Focus Mode screen (where it is chosen).
 /// The choice is saved on the phone, so it is still there next time the app opens.
 class FocusModeController extends GetxController {
@@ -27,8 +29,8 @@ class FocusModeController extends GetxController {
   static const _key = 'focus_mode';
   final FlutterSecureStorage _storage;
 
-  /// The current choice. Robot until the user picks the phone.
-  final mode = FocusMode.robot.obs;
+  /// The current choice, or null when the user hasn't picked one yet.
+  final mode = Rxn<FocusMode>();
 
   /// The shared controller. Registers it the first time, so screens and tests
   /// that run without main() still work.
@@ -45,13 +47,19 @@ class FocusModeController extends GetxController {
 
   bool get usesPhone => mode.value == FocusMode.phone;
 
+  /// True once the user picked the robot or the phone camera.
+  bool get hasChosen => mode.value != null;
+
   /// Reads the saved choice. Called once when the app starts.
   Future<void> load() async {
     try {
-      final saved = FocusMode.fromName(await _storage.read(key: _key));
-      mode.value = saved == FocusMode.phone && !phoneSupported ? FocusMode.robot : saved;
+      final name = await _storage.read(key: _key);
+      if (name == null) return; // never chosen: the user must pick first
+      final saved = FocusMode.fromName(name);
+      // A phone choice saved where the phone can't work (desktop app) doesn't count.
+      mode.value = saved == FocusMode.phone && !phoneSupported ? null : saved;
     } catch (_) {
-      // No storage (for example in tests): keep the robot.
+      // No storage (for example in tests): no choice yet.
     }
   }
 
