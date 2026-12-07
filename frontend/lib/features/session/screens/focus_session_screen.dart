@@ -96,7 +96,17 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   /// Sparky shows the KABOOM face until this time, then goes back to normal.
   DateTime? _kaboomUntil;
 
+  /// True while Sparky exploded but the user is still away. The explosion
+  /// happens the moment they leave, so it waits for them to come back to show.
+  bool _kaboomWaitingForUser = false;
+
+  /// Pause and resume calls go to the server one after the other, in order.
+  /// Sent together, a resume could arrive before the pause and be refused,
+  /// and the session would then stay paused on the server for good.
+  Future<void> _pauseCalls = Future.value();
+
   bool get _showingKaboom {
+    if (_kaboomWaitingForUser) return true;
     final until = _kaboomUntil;
     return until != null && DateTime.now().isBefore(until);
   }
@@ -131,7 +141,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
 
     final given = widget.states;
     if (given != null) {
-      _stateSub = given.listen(_onState); // tests
+      _stateSub = given.listen(session.isCamera ? _onCameraState : _onState); // tests
     } else if (session.isCamera) {
       // The phone watches. Keep the screen on, or the phone would lock and stop the camera.
       WidgetsBinding.instance.addObserver(this);
@@ -161,9 +171,22 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     setState(() {
       _state = state;
       _hasRobotState = true;
+      // Back after Sparky exploded: show the explosion for 5 seconds from now.
+      if (_kaboomWaitingForUser && state != FocusState.away) {
+        _kaboomWaitingForUser = false;
+        _kaboomUntil = DateTime.now().add(const Duration(seconds: 5));
+      }
     });
     // Focused or distracted means the camera sees a face. Away means it doesn't.
     if (_waitingForFace && state != FocusState.away) _faceFound();
+  }
+
+  /// A new state from the phone's camera: show it and tell the backend at once.
+  /// The very first face is sent by [_faceFound], after the session is resumed.
+  void _onCameraState(FocusState state) {
+    final wasWaiting = _waitingForFace;
+    _onState(state);
+    if (!wasWaiting) unawaited(_sendState());
   }
 
   /// The camera saw the user for the first time: the timer starts now.
@@ -174,8 +197,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
       _waitingForFace = false;
       _clock!.resume(now);
     });
-    unawaited(_syncPause(false));
-    unawaited(_sendState()); // tell the server the first state at once
+    // Tell the server the first state once the session is running there again.
+    unawaited(_syncPause(false).then((_) => _sendState()));
     unawaited(_notifications.showRunning(_endTime(now)));
   }
 
@@ -187,10 +210,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     final detector = _detector ??= FocusDetector();
     try {
       await detector.start(); // asks for the camera permission the first time
-      _cameraSub ??= detector.states.listen((state) {
-        _onState(state);
-        _sendState(); // tell the backend at once when the state changes
-      });
+      _cameraSub ??= detector.states.listen(_onCameraState);
       if (mounted) setState(() => _cameraProblem = null);
     } on CameraException catch (e) {
       if (mounted) {
@@ -254,7 +274,13 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   /// Sparky explodes on screen: the KABOOM face shakes for 5 seconds,
   /// then the normal face comes back (the 1-second timer redraws the screen).
   void _showExplosion() {
-    setState(() => _kaboomUntil = DateTime.now().add(const Duration(seconds: 5)));
+    setState(() {
+      if (_state == FocusState.away) {
+        _kaboomWaitingForUser = true; // shown now, and for 5 seconds after they're back
+      } else {
+        _kaboomUntil = DateTime.now().add(const Duration(seconds: 5));
+      }
+    });
   }
 
   /// The moment the session will end if it isn't paused again.
@@ -285,26 +311,29 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     final pausing = !_clock!.isPaused;
     // Update the screen right away, then tell the backend (which also tells the robot).
     setState(() => pausing ? _clock!.pause(now) : _clock!.resume(now));
-    unawaited(_syncPause(pausing));
     // Camera mode: after a resume, tell the backend the current state right away.
-    if (!pausing) unawaited(_sendState());
+    final synced = _syncPause(pausing);
+    if (!pausing) unawaited(synced.then((_) => _sendState()));
     // Paused: the notification stops counting. Resumed: it counts to the new end time.
     unawaited(pausing
         ? _notifications.showPaused(_clock!.remainingSeconds(now))
         : _notifications.showRunning(_endTime(now)));
   }
 
-  Future<void> _syncPause(bool pausing) async {
+  Future<void> _syncPause(bool pausing) {
     final id = widget.session!.id;
-    try {
-      if (pausing) {
-        await _service.pauseSession(id);
-      } else {
-        await _service.resumeSession(id);
+    // Waits for the previous pause or resume call before sending this one.
+    return _pauseCalls = _pauseCalls.then((_) async {
+      try {
+        if (pausing) {
+          await _service.pauseSession(id);
+        } else {
+          await _service.resumeSession(id);
+        }
+      } catch (e) {
+        debugPrint('Could not ${pausing ? 'pause' : 'resume'} the session: $e');
       }
-    } catch (e) {
-      debugPrint('Could not ${pausing ? 'pause' : 'resume'} the session: $e');
-    }
+    });
   }
 
   Future<void> _confirmEnd() async {
