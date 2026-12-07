@@ -82,6 +82,11 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   /// Why the camera isn't watching (no permission, no camera). Null while it works.
   String? _cameraProblem;
 
+  /// Camera mode: true until the camera first sees the user's face.
+  /// Until then the session is paused (here and on the server), so the time it
+  /// takes the camera to turn on doesn't count.
+  bool _waitingForFace = false;
+
   /// Goes up by one for every state sent, so the backend ignores old or repeated ones.
   int _sequence = 0;
 
@@ -114,7 +119,15 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
       plannedSeconds: session.plannedDurationSeconds,
     );
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
-    unawaited(_startNotification());
+
+    // Camera mode: wait for the face before the timer runs. The session is paused
+    // on the server too, so the waiting time doesn't count there either.
+    if (session.isCamera) {
+      _waitingForFace = true;
+      _clock!.pause(DateTime.now());
+      unawaited(_syncPause(true));
+    }
+    unawaited(_startNotification()); // does nothing while paused
 
     final given = widget.states;
     if (given != null) {
@@ -149,6 +162,21 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
       _state = state;
       _hasRobotState = true;
     });
+    // Focused or distracted means the camera sees a face. Away means it doesn't.
+    if (_waitingForFace && state != FocusState.away) _faceFound();
+  }
+
+  /// The camera saw the user for the first time: the timer starts now.
+  void _faceFound() {
+    if (_finishing) return;
+    final now = DateTime.now();
+    setState(() {
+      _waitingForFace = false;
+      _clock!.resume(now);
+    });
+    unawaited(_syncPause(false));
+    unawaited(_sendState()); // tell the server the first state at once
+    unawaited(_notifications.showRunning(_endTime(now)));
   }
 
   // ---- Camera mode ----
@@ -397,7 +425,9 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
               child: _TimerRing(
                 fraction: clock.remainingFraction(now),
                 time: SessionClock.format(clock.remainingSeconds(now)),
-                message: clock.isPaused
+                message: _waitingForFace
+                    ? 'Looking for your face. The timer starts when the camera sees you.'.tr
+                    : clock.isPaused
                     ? 'Session paused'.tr
                     : _showingKaboom
                         ? 'KABOOM! Too many distractions. Back to work!'.tr
@@ -416,13 +446,14 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
               _RoundIconButton(
                 icon: Icons.pause_circle_outline,
                 tooltip: 'Pause'.tr,
-                onPressed: clock.isPaused ? null : _togglePause,
+                // Both off while waiting for the face: the timer starts by itself.
+                onPressed: clock.isPaused || _waitingForFace ? null : _togglePause,
               ),
               const SizedBox(width: 18),
               _RoundIconButton(
                 icon: Icons.play_circle_outline,
                 tooltip: 'Resume'.tr,
-                onPressed: clock.isPaused ? _togglePause : null,
+                onPressed: clock.isPaused && !_waitingForFace ? _togglePause : null,
               ),
             ],
           ),
