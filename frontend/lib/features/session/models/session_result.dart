@@ -8,6 +8,7 @@ class SessionResult {
     required this.focusedSeconds,
     required this.coinsEarned,
     required this.endedEarly,
+    this.exploded = false,
   });
 
   /// Built in the app until PUT /focus-sessions/{id}/end works, using the
@@ -15,11 +16,13 @@ class SessionResult {
   factory SessionResult.local({
     required int focusedSeconds,
     required bool endedEarly,
+    bool exploded = false,
   }) =>
       SessionResult(
         focusedSeconds: focusedSeconds,
         coinsEarned: coinsFor(focusedSeconds),
         endedEarly: endedEarly,
+        exploded: exploded,
       );
 
   final int focusedSeconds;
@@ -27,6 +30,10 @@ class SessionResult {
 
   /// True when the user tapped End Session before the timer finished (US-09).
   final bool endedEarly;
+
+  /// True when Sparky exploded (KABOOM) and ended the session.
+  /// The coins earned before the explosion still count.
+  final bool exploded;
 
   /// Server rule (FocusSessionService.endSession): one coin per focused minute, max 30.
   static int coinsFor(int focusedSeconds) => math.min(30, focusedSeconds ~/ 60);

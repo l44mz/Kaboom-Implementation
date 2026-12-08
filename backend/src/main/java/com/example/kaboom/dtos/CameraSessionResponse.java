@@ -11,5 +11,9 @@ public record CameraSessionResponse(
         LocalDateTime startTime,
         String status,
         FocusState currentState,
-        int focusedSeconds
+        int focusedSeconds,
+        // KABOOM: true while the 3-second warning runs, then true once Sparky exploded.
+        boolean kaboomWarning,
+        boolean explosionTriggered,
+        int rewardEarned
 ) {}

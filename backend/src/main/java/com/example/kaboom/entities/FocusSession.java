@@ -99,6 +99,14 @@ public class FocusSession {
     @Column(name = "explosion_triggered", nullable = false)
     private boolean explosionTriggered = false;
 
+    /**
+     * When the KABOOM warning started (the user hit the limit), or null when there is none.
+     * The user has 3 seconds to get back in focus; after that Sparky explodes
+     * and the session ends.
+     */
+    @Column(name = "kaboom_warning_at")
+    private LocalDateTime kaboomWarningAt;
+
     public enum SessionStatus {
         active,
         paused,

@@ -21,8 +21,10 @@ import '../models/focus_session.dart';
 import '../models/focus_state.dart';
 import '../models/session_clock.dart';
 import '../models/session_result.dart';
+import '../models/session_update.dart';
 import '../services/camera_session_service.dart';
 import '../services/session_service.dart';
+import '../widgets/kaboom_effects.dart';
 
 /// The running session (Figma "Focused / Distracted / Away Status In Session").
 ///
@@ -30,14 +32,24 @@ import '../services/session_service.dart';
 /// Camera mode: the front camera of the phone or computer watches (FocusDetector); this screen
 /// shows the states and sends them to the backend itself.
 class FocusSessionScreen extends StatefulWidget {
-  const FocusSessionScreen({super.key, this.session, this.states, this.service});
+  const FocusSessionScreen({
+    super.key,
+    this.session,
+    this.states,
+    this.updates,
+    this.service,
+  });
 
   /// The session just started on Home, passed through the router's `extra`.
   final FocusSession? session;
 
-  /// Robot states to show. Defaults to the real states from the backend
-  /// (SessionService.focusStates). Tests pass their own stream.
+  /// Tests only: states to show (in camera mode, what the camera sees).
+  /// Real sessions get them from the camera, or from the backend (robot mode).
   final Stream<FocusState>? states;
+
+  /// Robot mode: the session as the backend sees it (state, KABOOM warning,
+  /// explosion). Defaults to SessionService.updates. Tests pass their own stream.
+  final Stream<SessionUpdate>? updates;
 
   /// The API calls for pause, resume and end. Defaults to a real SessionService.
   final SessionService? service;
@@ -90,26 +102,36 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   /// Goes up by one for every state sent, so the backend ignores old or repeated ones.
   int _sequence = 0;
 
-  /// True once the backend said Sparky exploded, so it's shown only once.
-  bool _exploded = false;
+  /// The newest state message whose answer was used. An older answer arriving
+  /// late must not bring back a warning that is already over.
+  int _answeredSequence = 0;
 
-  /// Sparky shows the KABOOM face until this time, then goes back to normal.
-  DateTime? _kaboomUntil;
-
-  /// True while Sparky exploded but the user is still away. The explosion
-  /// happens the moment they leave, so it waits for them to come back to show.
-  bool _kaboomWaitingForUser = false;
+  /// Camera mode, during the KABOOM warning: asks the backend every second.
+  /// The camera sends nothing new while the user stays away, and the backend
+  /// must still be asked whether Sparky exploded.
+  Timer? _warningCheck;
 
   /// Pause and resume calls go to the server one after the other, in order.
   /// Sent together, a resume could arrive before the pause and be refused,
   /// and the session would then stay paused on the server for good.
   Future<void> _pauseCalls = Future.value();
 
-  bool get _showingKaboom {
-    if (_kaboomWaitingForUser) return true;
-    final until = _kaboomUntil;
-    return until != null && DateTime.now().isBefore(until);
-  }
+  // ---- KABOOM ----
+
+  /// Robot mode: the session as the backend sees it.
+  StreamSubscription<SessionUpdate>? _updateSub;
+
+  /// True during the 3 seconds before the KABOOM (the backend decides).
+  bool _kaboomWarning = false;
+
+  /// When the warning started. A new warning gets a new countdown from 3.
+  DateTime? _warningStartedAt;
+
+  /// True while Sparky's explosion plays, before the summary opens.
+  bool _exploding = false;
+
+  /// The summary after the explosion, with the coins the backend gave.
+  Future<SessionResult>? _explosionResult;
 
   bool get _isCamera => widget.session?.isCamera ?? false;
 
@@ -140,8 +162,11 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     unawaited(_startNotification()); // does nothing while paused
 
     final given = widget.states;
-    if (given != null) {
-      _stateSub = given.listen(session.isCamera ? _onCameraState : _onState); // tests
+    final givenUpdates = widget.updates;
+    if (given != null || givenUpdates != null) {
+      // Tests
+      _stateSub = given?.listen(session.isCamera ? _onCameraState : _onState);
+      _updateSub = givenUpdates?.listen(_onUpdate);
     } else if (session.isCamera) {
       // The phone watches. Keep the screen on, or the phone would lock and stop the camera.
       WidgetsBinding.instance.addObserver(this);
@@ -154,16 +179,24 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
         (_) => _sendState(heartbeat: true),
       );
     } else {
-      _stateSub = _service.focusStates(session.id).listen(_onState); // Sparky
+      // Sparky watches: ask the backend every second for its state and the KABOOM.
+      _updateSub = _service.updates(session.id).listen(_onUpdate);
     }
   }
 
   @override
   void dispose() {
+    _stopWatching();
+    super.dispose();
+  }
+
+  /// Stops the timer, the state streams and the camera (the session is over).
+  void _stopWatching() {
     _ticker?.cancel();
     _stateSub?.cancel();
+    _updateSub?.cancel();
+    _warningCheck?.cancel();
     _stopCamera();
-    super.dispose();
   }
 
   void _onState(FocusState state) {
@@ -171,14 +204,90 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     setState(() {
       _state = state;
       _hasRobotState = true;
-      // Back after Sparky exploded: show the explosion for 5 seconds from now.
-      if (_kaboomWaitingForUser && state != FocusState.away) {
-        _kaboomWaitingForUser = false;
-        _kaboomUntil = DateTime.now().add(const Duration(seconds: 5));
-      }
     });
     // Focused or distracted means the camera sees a face. Away means it doesn't.
     if (_waitingForFace && state != FocusState.away) _faceFound();
+  }
+
+  /// Robot mode: news from the backend. A new state, the warning, or the KABOOM.
+  void _onUpdate(SessionUpdate update) {
+    final state = update.state;
+    if (state != null && (state != _state || !_hasRobotState)) _onState(state);
+    _onKaboom(update);
+  }
+
+  /// Shows or hides the 3-second warning, or plays the explosion.
+  void _onKaboom(SessionUpdate update) {
+    if (!mounted || _finishing) return;
+    if (update.exploded) {
+      _explode(update.isCompleted ? update.rewardEarned : null);
+      return;
+    }
+    if (update.kaboomWarning == _kaboomWarning) return;
+    _showWarning(update.kaboomWarning);
+  }
+
+  void _showWarning(bool show) {
+    setState(() {
+      _kaboomWarning = show;
+      _warningStartedAt = show ? DateTime.now() : null;
+    });
+    _warningCheck?.cancel();
+    if (show && _service is CameraSessionService) {
+      _warningCheck = Timer.periodic(
+        const Duration(seconds: 1),
+        (_) => _sendState(heartbeat: true),
+      );
+    }
+  }
+
+  /// Sparky exploded and the backend ended the session. The explosion plays for a
+  /// few seconds, then the summary opens with the coins earned before the KABOOM.
+  void _explode(int? coins) {
+    if (_finishing) return;
+    _finishing = true;
+    _stopWatching();
+    unawaited(_notifications.sessionEnded(endedEarly: true));
+    _explosionResult = _resultAfterExplosion(coins);
+    setState(() {
+      _kaboomWarning = false;
+      _exploding = true;
+    });
+  }
+
+  /// The coins the backend gave when Sparky exploded. Asks again a few times if
+  /// they're not known yet. Without the backend, the app's own count.
+  Future<SessionResult> _resultAfterExplosion(int? coins) async {
+    for (var tries = 0; coins == null && tries < 3; tries++) {
+      try {
+        final update = await _service.getUpdate(widget.session!.id);
+        if (update.isCompleted) coins = update.rewardEarned;
+      } catch (e) {
+        debugPrint('Could not read the coins after the KABOOM: $e');
+      }
+      if (coins == null) await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    if (coins == null) {
+      return SessionResult.local(
+        focusedSeconds: _focusedSeconds,
+        endedEarly: false,
+        exploded: true,
+      );
+    }
+    return SessionResult(
+      focusedSeconds: _focusedSeconds,
+      coinsEarned: coins,
+      endedEarly: false,
+      exploded: true,
+    );
+  }
+
+  /// The explosion finished playing: on to the summary.
+  Future<void> _afterExplosion() async {
+    final result = await _explosionResult!;
+    if (!mounted) return;
+    if (Get.isRegistered<UserController>()) Get.find<UserController>().reload();
+    context.go(AppRoutes.sessionComplete, extra: result);
   }
 
   /// A new state from the phone's camera: show it and tell the backend at once.
@@ -255,32 +364,21 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
     final service = _service;
     if (service is! CameraSessionService) return;
     if (_finishing || !_hasRobotState || _clock!.isPaused) return;
+    final sequence = ++_sequence;
     try {
-      final exploded = await service.sendState(
+      final update = await service.sendState(
         widget.session!.id,
         state: _state,
-        sequence: ++_sequence,
+        sequence: sequence,
         heartbeat: heartbeat,
       );
-      if (exploded && !_exploded && mounted) {
-        _exploded = true;
-        _showExplosion();
-      }
+      // An answer to an older message, arriving late: a newer one already counted.
+      if (sequence < _answeredSequence) return;
+      _answeredSequence = sequence;
+      _onKaboom(update);
     } catch (e) {
       debugPrint('Could not send the camera state: $e');
     }
-  }
-
-  /// Sparky explodes on screen: the KABOOM face shakes for 5 seconds,
-  /// then the normal face comes back (the 1-second timer redraws the screen).
-  void _showExplosion() {
-    setState(() {
-      if (_state == FocusState.away) {
-        _kaboomWaitingForUser = true; // shown now, and for 5 seconds after they're back
-      } else {
-        _kaboomUntil = DateTime.now().add(const Duration(seconds: 5));
-      }
-    });
   }
 
   /// The moment the session will end if it isn't paused again.
@@ -309,6 +407,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   void _togglePause() {
     final now = DateTime.now();
     final pausing = !_clock!.isPaused;
+    // A pause stops the KABOOM warning too (the backend clears it).
+    if (pausing && _kaboomWarning) _showWarning(false);
     // Update the screen right away, then tell the backend (which also tells the robot).
     setState(() => pausing ? _clock!.pause(now) : _clock!.resume(now));
     // Camera mode: after a resume, tell the backend the current state right away.
@@ -361,9 +461,7 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
   Future<void> _finish({required bool endedEarly}) async {
     if (_finishing) return;
     _finishing = true;
-    _ticker?.cancel();
-    _stateSub?.cancel();
-    _stopCamera();
+    _stopWatching();
     unawaited(_notifications.sessionEnded(endedEarly: endedEarly));
 
     // The backend ends the session, stops the robot, and decides the coins.
@@ -391,14 +489,27 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: AppColors.textPrimary,
-      ),
-      drawer: const AppDrawer(),
-      body: SafeArea(child: _clock == null ? _buildNoSession() : _buildSession()),
+    // A Stack puts its children on top of each other: the session screen at the
+    // bottom, then the KABOOM warning or the explosion over all of it.
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            foregroundColor: AppColors.textPrimary,
+          ),
+          drawer: const AppDrawer(),
+          body: SafeArea(child: _clock == null ? _buildNoSession() : _buildSession()),
+        ),
+        if (_kaboomWarning && !_exploding)
+          Positioned.fill(
+            // A new key for each warning, so the count starts again from 3.
+            child: KaboomCountdown(key: ValueKey(_warningStartedAt)),
+          ),
+        if (_exploding)
+          Positioned.fill(child: KaboomExplosion(onDone: _afterExplosion)),
+      ],
     );
   }
 
@@ -435,8 +546,9 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
             flex: 3,
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: _showingKaboom
-                  ? const _Shake(child: RobotFace(expression: RobotExpression.kaboom))
+              // During the KABOOM warning Sparky trembles.
+              child: _kaboomWarning
+                  ? Tremble(child: RobotFace(expression: _expressionFor(_state)))
                   : RobotFace(expression: _expressionFor(_state)),
             ),
           ),
@@ -458,8 +570,8 @@ class _FocusSessionScreenState extends State<FocusSessionScreen>
                     ? 'Show your face to start the timer'.tr
                     : clock.isPaused
                     ? 'Session paused'.tr
-                    : _showingKaboom
-                        ? 'KABOOM! Too many distractions. Back to work!'.tr
+                    : _kaboomWarning
+                        ? 'Focus now or Sparky explodes!'.tr
                         : _hasRobotState
                         ? _state.message
                         : _isCamera
@@ -517,26 +629,6 @@ RobotExpression _expressionFor(FocusState state) => switch (state) {
       FocusState.distracted => RobotExpression.distracted,
       FocusState.away => RobotExpression.away,
     };
-
-/// Shakes its child left and right, strongly at first, then calmer (the explosion).
-class _Shake extends StatelessWidget {
-  const _Shake({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 1200),
-      builder: (context, t, child) => Transform.translate(
-        offset: Offset(math.sin(t * math.pi * 14) * 12 * (1 - t), 0),
-        child: child,
-      ),
-      child: child,
-    );
-  }
-}
 
 /// Camera mode: a small round preview, so the user can check the phone sees them.
 /// Or the reason the camera isn't working.

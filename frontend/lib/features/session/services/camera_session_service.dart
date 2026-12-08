@@ -1,6 +1,7 @@
 import '../../../core/network/api_client.dart';
 import '../models/focus_session.dart';
 import '../models/focus_state.dart';
+import '../models/session_update.dart';
 import 'session_service.dart';
 
 /// API calls for camera mode: the phone's camera watches the user, not the robot.
@@ -30,6 +31,14 @@ class CameraSessionService extends SessionService {
     return FocusSession.fromCameraJson(response.data as Map<String, dynamic>);
   }
 
+  /// GET /api/v1/camera-sessions/{id}: the latest state, the KABOOM warning,
+  /// whether Sparky exploded, and the coins once the session is over.
+  @override
+  Future<SessionUpdate> getUpdate(String sessionId) async {
+    final response = await _cameraApi.dio.get('/camera-sessions/$sessionId');
+    return SessionUpdate.fromJson(response.data as Map<String, dynamic>);
+  }
+
   /// PUT /api/v1/camera-sessions/{id}/pause
   @override
   Future<void> pauseSession(String sessionId) async {
@@ -53,8 +62,9 @@ class CameraSessionService extends SessionService {
   /// POST /api/v1/camera-sessions/{id}/state: what the phone's camera sees.
   /// [heartbeat] is a "still here" message sent every few seconds when nothing changed.
   /// [sequence] goes up by one each time, so the backend ignores old or repeated messages.
-  /// Returns true when the backend says Sparky explodes.
-  Future<bool> sendState(
+  /// The answer says whether the 3-second KABOOM warning is running,
+  /// and whether Sparky exploded (the session is then over).
+  Future<SessionUpdate> sendState(
     String sessionId, {
     required FocusState state,
     required int sequence,
@@ -70,7 +80,6 @@ class CameraSessionService extends SessionService {
         'eventType': heartbeat ? 'HEARTBEAT' : 'STATE_CHANGE',
       },
     );
-    final data = response.data as Map<String, dynamic>;
-    return data['explosionTriggered'] == true;
+    return SessionUpdate.fromJson(response.data as Map<String, dynamic>);
   }
 }

@@ -149,6 +149,7 @@ public class FocusSessionService {
         session.setLastEventAt(null);   // nothing accrues while paused
 
         session.setPauseStartedAt(now);
+        session.setKaboomWarningAt(null); // no KABOOM while paused
         session.setStatus(FocusSession.SessionStatus.paused);
 
         return toSessionResponse(focusSessionRepository.save(session));
@@ -209,8 +210,14 @@ public class FocusSessionService {
                     "Session is already completed");
         }
 
-        LocalDateTime now = LocalDateTime.now();
+        return completeSession(session, LocalDateTime.now());
+    }
 
+    /**
+     * Ends the session at "now": final times, the coins (up to MAX_REWARD), and the
+     * user's new balance. Used by End Session and by the KABOOM.
+     */
+    private EndSessionResponse completeSession(FocusSession session, LocalDateTime now) {
         if (session.getStatus() == FocusSession.SessionStatus.active) {
             accrueTime(session, now);
         }
@@ -254,6 +261,7 @@ public class FocusSessionService {
 
         session.setPauseStartedAt(null);
         session.setLastEventAt(null);
+        session.setKaboomWarningAt(null);
         session.setStatus(FocusSession.SessionStatus.completed);
 
         User user = session.getUser();
@@ -317,7 +325,9 @@ public class FocusSessionService {
                     "Session is not active; event ignored",
                     session.getCurrentState(),
                     session.getLastSequenceNumber(),
-                    session.isExplosionTriggered()
+                    session.isExplosionTriggered(),
+                    KaboomRule.warningRunning(session, LocalDateTime.now()),
+                    session.getStatus().name()
             );
         }
 
@@ -327,7 +337,9 @@ public class FocusSessionService {
                     "Stale event ignored",
                     session.getCurrentState(),
                     session.getLastSequenceNumber(),
-                    session.isExplosionTriggered());
+                    session.isExplosionTriggered(),
+                    KaboomRule.warningRunning(session, LocalDateTime.now()),
+                    session.getStatus().name());
         }
 
         // The server clock is used, so the robot's clock cannot change rewards.
@@ -345,12 +357,9 @@ public class FocusSessionService {
             session.setAwayCount(session.getAwayCount() + 1);
         }
 
-        // Trigger the explosion once and keep it active for the rest of the session.
-        if (!session.isExplosionTriggered()
-                && (session.getAwayCount() >= 2
-                || session.getDistractionCount() >= 4)) {
-            session.setExplosionTriggered(true);
-        }
+        // KABOOM: a 3-second warning first, then the explosion ends the session.
+        KaboomRule.Outcome kaboom = KaboomRule.apply(
+                session, session.getCurrentState(), request.state(), now);
 
         session.setCurrentState(request.state());
         session.setLastEventAt(now);
@@ -362,14 +371,42 @@ public class FocusSessionService {
         session.getRobot().setConnectionState(Robot.ConnectionState.connected);
         session.getRobot().setLastSeenAt(now);
 
-        focusSessionRepository.save(session);
+        boolean exploded = kaboom == KaboomRule.Outcome.EXPLODE;
+        if (exploded) {
+            explode(session, now);
+        } else {
+            focusSessionRepository.save(session);
+        }
 
         return new FocusStateResponse(
-                "State recorded",
+                exploded ? "KABOOM! Session ended" : "State recorded",
                 request.state(),
-
                 request.sequenceNumber(),
-                session.isExplosionTriggered());
+                session.isExplosionTriggered(),
+                KaboomRule.warningRunning(session, now),
+                session.getStatus().name());
+    }
+
+    /**
+     * Ends the session with a KABOOM if its 3-second warning is over.
+     * Called every second by {@link KaboomTimer}.
+     */
+    @Transactional
+    public void explodeIfWarningOver(UUID sessionId) {
+        focusSessionRepository.findByIdForUpdate(sessionId).ifPresent(session -> {
+            LocalDateTime now = LocalDateTime.now();
+            if (session.getStatus() == FocusSession.SessionStatus.active
+                    && !session.isExplosionTriggered()
+                    && KaboomRule.warningOver(session, now)) {
+                explode(session, now);
+            }
+        });
+    }
+
+    /** Sparky explodes: the session ends now, with the coins earned so far. */
+    private void explode(FocusSession session, LocalDateTime now) {
+        session.setExplosionTriggered(true);
+        completeSession(session, now);
     }
 
     /**
@@ -554,7 +591,7 @@ public class FocusSessionService {
                 ? session.getCurrentState().name()
                 : null;
 
-        return new SessionResponse(
+        SessionResponse response = new SessionResponse(
                 session.getId(),
                 robotId,
                 session.getPlannedDurationSeconds(),
@@ -563,5 +600,8 @@ public class FocusSessionService {
                 currentState,
                 session.isExplosionTriggered()
         );
+        response.setKaboomWarning(KaboomRule.warningRunning(session, LocalDateTime.now()));
+        response.setRewardEarned(session.getRewardEarned());
+        return response;
     }
 }

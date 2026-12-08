@@ -587,7 +587,7 @@ class CameraSessionServiceTest {
     // KABOOM (EXPLOSION)
 
     @Test
-    void recordState_secondTimeAway_triggersExplosion() {
+    void recordState_secondTimeAway_startsKaboomWarning() {
         mockSessionForUpdate();
 
         when(session.getCurrentState()).thenReturn(FocusState.FOCUSED);
@@ -600,11 +600,13 @@ class CameraSessionServiceTest {
                 userId, sessionId, stateRequest(FocusState.AWAY, 5L)
         );
 
-        verify(session).setExplosionTriggered(true);
+        // The 3-second warning starts; Sparky does not explode yet.
+        verify(session).setKaboomWarningAt(any(LocalDateTime.class));
+        verify(session, never()).setExplosionTriggered(true);
     }
 
     @Test
-    void recordState_fourthDistraction_triggersExplosion() {
+    void recordState_fourthDistraction_startsKaboomWarning() {
         mockSessionForUpdate();
 
         when(session.getCurrentState()).thenReturn(FocusState.FOCUSED);
@@ -616,7 +618,9 @@ class CameraSessionServiceTest {
                 userId, sessionId, stateRequest(FocusState.DISTRACTED, 5L)
         );
 
-        verify(session).setExplosionTriggered(true);
+        // The 3-second warning starts; Sparky does not explode yet.
+        verify(session).setKaboomWarningAt(any(LocalDateTime.class));
+        verify(session, never()).setExplosionTriggered(true);
     }
 
     @Test
@@ -635,5 +639,59 @@ class CameraSessionServiceTest {
 
         verify(session, never()).setExplosionTriggered(true);
         assertFalse(response.explosionTriggered());
+    }
+
+    @Test
+    void recordState_focusedDuringWarning_cancelsKaboom() {
+        mockSessionForUpdate();
+
+        when(session.getCurrentState()).thenReturn(FocusState.AWAY);
+        when(session.getLastEventAt()).thenReturn(LocalDateTime.now());
+        when(session.isExplosionTriggered()).thenReturn(false);
+        when(session.getKaboomWarningAt()).thenReturn(LocalDateTime.now().minusSeconds(1));
+
+        CameraStateResponse response = cameraSessionService.recordState(
+                userId, sessionId, stateRequest(FocusState.FOCUSED, 5L)
+        );
+
+        verify(session).setKaboomWarningAt(null);
+        verify(session, never()).setExplosionTriggered(true);
+        assertFalse(response.explosionTriggered());
+    }
+
+    @Test
+    void recordState_warningRanOut_explodesAndEndsSession() {
+        mockSessionForUpdate();
+
+        when(session.getStatus()).thenReturn(FocusSession.SessionStatus.active);
+        when(session.getStartTime()).thenReturn(LocalDateTime.now().minusSeconds(300));
+        when(session.getCurrentState()).thenReturn(FocusState.AWAY);
+        when(session.getLastEventAt()).thenReturn(LocalDateTime.now());
+        when(session.getFocusedSeconds()).thenReturn(120);
+        when(session.isExplosionTriggered()).thenReturn(false);
+        when(session.getKaboomWarningAt()).thenReturn(LocalDateTime.now().minusSeconds(4));
+
+        cameraSessionService.recordState(
+                userId, sessionId, stateRequest(FocusState.AWAY, 5L)
+        );
+
+        verify(session).setExplosionTriggered(true);
+        verify(session).setRewardEarned(2);
+        verify(session).setStatus(FocusSession.SessionStatus.completed);
+        verify(userRepository).save(user);
+    }
+
+    @Test
+    void explodeIfWarningOver_warningStillRunning_doesNothing() {
+        mockSessionForUpdate();
+
+        when(session.getStatus()).thenReturn(FocusSession.SessionStatus.active);
+        when(session.isExplosionTriggered()).thenReturn(false);
+        when(session.getKaboomWarningAt()).thenReturn(LocalDateTime.now().minusSeconds(1));
+
+        cameraSessionService.explodeIfWarningOver(sessionId);
+
+        verify(session, never()).setExplosionTriggered(true);
+        verify(session, never()).setStatus(FocusSession.SessionStatus.completed);
     }
 }

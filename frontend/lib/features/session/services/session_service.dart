@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_error.dart';
 import '../models/focus_session.dart';
-import '../models/focus_state.dart';
+import '../models/session_update.dart';
 
 /// API calls for focus sessions.
 class SessionService {
@@ -27,31 +27,30 @@ class SessionService {
     return FocusSession.fromJson(response.data as Map<String, dynamic>);
   }
 
-  /// GET /api/v1/focus-sessions/{id}: the robot's latest state for this session,
-  /// or null if the robot hasn't sent one yet.
-  Future<FocusState?> getCurrentState(String sessionId) async {
+  /// GET /api/v1/focus-sessions/{id}: the latest state, the KABOOM warning,
+  /// whether Sparky exploded, and the coins once the session is over.
+  Future<SessionUpdate> getUpdate(String sessionId) async {
     final response = await _api.dio.get('/focus-sessions/$sessionId');
-    final data = response.data as Map<String, dynamic>;
-    final state = data['currentState'];
-    return state is String ? FocusState.fromApi(state) : null;
+    return SessionUpdate.fromJson(response.data as Map<String, dynamic>);
   }
 
-  /// The robot's states during a session. Asks the backend every [every] and
-  /// gives a new value only when the state changes. Stops when the listener cancels.
-  Stream<FocusState> focusStates(
+  /// The session as it changes on the backend. Asks every [every] (once a second,
+  /// so the 3-second KABOOM warning shows in time) and gives a new value only
+  /// when something changed. Stops when the listener cancels.
+  Stream<SessionUpdate> updates(
     String sessionId, {
-    Duration every = const Duration(seconds: 2),
+    Duration every = const Duration(seconds: 1),
   }) async* {
-    FocusState? last;
+    SessionUpdate? last;
     while (true) {
       try {
-        final state = await getCurrentState(sessionId);
-        if (state != null && state != last) {
-          last = state;
-          yield state;
+        final update = await getUpdate(sessionId);
+        if (update != last) {
+          last = update;
+          yield update;
         }
       } catch (_) {
-        // Network hiccup: keep showing the last state and try again next time.
+        // Network hiccup: keep showing the last update and try again next time.
       }
       await Future<void>.delayed(every);
     }

@@ -25,12 +25,16 @@ from kaboom_robot.api.robot_socket import RobotSocket, ws_url_from
 from kaboom_robot.config import RobotConfig, load_config
 from kaboom_robot.device_id import device_serial
 from kaboom_robot.display.face_screen import start_face_screen
+from kaboom_robot.display.kaboom_scenes import EXPLOSION_S
+from kaboom_robot.kaboom import show_kaboom
 from kaboom_robot.vision.calibration import Baseline
 from kaboom_robot.vision.camera import Camera
 from kaboom_robot.vision.face_tracker import FaceTracker
 from kaboom_robot.vision.state_machine import FocusState, FocusStateMachine
 
 HEARTBEAT_S = 10  # resend the current state this often, so the backend keeps counting time
+WARNING_HEARTBEAT_S = 1  # during the KABOOM warning: ask the backend every second
+EXPLODED_HOLD_S = 4  # after the explosion animation, keep the exploded face this long
 CHECK_SESSION_S = 3  # during a session, how often to check it is still running
 RETRY_S = 2  # after a failed report, wait this long before trying again
 PAIR_RETRY_S = 5  # backend not reachable while pairing: try again after this long
@@ -102,6 +106,15 @@ def wait_for_active_session(backend: BackendClient, poll_s: float) -> dict:
         time.sleep(poll_s)
 
 
+def wait_for_explosion(face) -> None:
+    """Let the explosion play to the end, then keep the exploded face a little longer."""
+    if face is None:
+        return
+    while face.explosion_playing():
+        time.sleep(0.1)
+    time.sleep(EXPLODED_HOLD_S)
+
+
 def session_still_active(backend: BackendClient, session_id: str) -> bool:
     """False once the session is paused, ended, or replaced. Network errors count as active."""
     try:
@@ -149,9 +162,17 @@ def watch_session(
         face=None,
         initial_explosion_triggered: bool = False,
 ) -> None:
-    """Run the camera and report states until the session is paused or ended."""
+    """Run the camera and report states until the session is paused or ended.
+
+    KABOOM: the backend's replies say when the 3-second warning starts (the face shows
+    3, 2, 1) and when Sparky explodes. The explosion ends the session: the explosion
+    plays on the screen and this returns.
+    """
     print(f"Session {session_id} is running. Look at your screen for a few seconds...")
+    if face is not None:
+        face.reset_kaboom()
     explosion_triggered = initial_explosion_triggered
+    warning = False
     set_face(face, "exploded" if explosion_triggered else "happy")
     baseline = Baseline(seconds=cfg.vision.calibration_s)
     machine = FocusStateMachine(cfg.vision.thresholds)
@@ -176,10 +197,18 @@ def watch_session(
                 while reply is not None:
                     if "error" in reply:
                         print(f"Backend error: {reply['error']}")
-                    elif reply.get("explosionTriggered"):
-                        explosion_triggered = True
-                        set_face(face, "exploded")
+                    else:
+                        kaboom = show_kaboom(face, reply)
+                        if kaboom == "warning" and not warning:
+                            print("KABOOM warning: 3 seconds to get back in focus!")
+                        warning = kaboom == "warning"
+                        explosion_triggered = explosion_triggered or kaboom == "exploded"
                     reply = link.poll_reply()
+
+                if explosion_triggered and not initial_explosion_triggered:
+                    print("KABOOM! Sparky exploded. The session is over. Camera off.")
+                    wait_for_explosion(face)
+                    return
 
                 obs = tracker.process(frame, int((now - start) * 1000))
                 if not baseline.ready:
@@ -197,7 +226,9 @@ def watch_session(
                     if not explosion_triggered:
                         set_face(face, FACE_FOR_STATE[state])
                     changed = state != last_sent_state
-                    due = changed or now - last_sent_at >= HEARTBEAT_S
+                    # During the warning, ask every second: the backend decides the KABOOM.
+                    every = WARNING_HEARTBEAT_S if warning else HEARTBEAT_S
+                    due = changed or now - last_sent_at >= every
                     if due and now >= retry_at:
                         event_type = "STATE_CHANGE" if changed else "HEARTBEAT"
                         # Normally over the socket; the answer arrives later in poll_reply().
@@ -207,9 +238,9 @@ def watch_session(
                             try:
                                 http_reply = backend.report_state(session_id, state.value, event_type)
                                 sent = "http"
-                                if http_reply.get("explosionTriggered") and not explosion_triggered:
-                                    explosion_triggered = True
-                                    set_face(face, "exploded")
+                                kaboom = show_kaboom(face, http_reply)
+                                warning = kaboom == "warning"
+                                explosion_triggered = explosion_triggered or kaboom == "exploded"
                             except NotPairedError:
                                 raise
                             except BackendError as e:
