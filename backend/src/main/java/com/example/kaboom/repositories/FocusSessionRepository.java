@@ -27,6 +27,10 @@ public interface FocusSessionRepository extends JpaRepository<FocusSession, UUID
             @Param("end") LocalDateTime end
     );
 
+    // Active sessions whose KABOOM warning started before the cutoff (the 3 seconds are over).
+    List<FocusSession> findByStatusAndExplosionTriggeredFalseAndKaboomWarningAtLessThanEqual(
+            FocusSession.SessionStatus status, LocalDateTime cutoff);
+
     // Loads a session and locks its row, so two robot reports can't update it at the same time.
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT f FROM FocusSession f WHERE f.id = :id")

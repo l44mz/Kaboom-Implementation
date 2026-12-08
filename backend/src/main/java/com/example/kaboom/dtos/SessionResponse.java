@@ -57,6 +57,18 @@ public class SessionResponse {
     )
     private boolean explosionTriggered = false;
 
+    @Schema(
+            description = "True during the 3-second warning before the KABOOM",
+            example = "false"
+    )
+    private boolean kaboomWarning = false;
+
+    @Schema(
+            description = "Coins earned, once the session is completed (0 before)",
+            example = "0"
+    )
+    private int rewardEarned = 0;
+
     public SessionResponse() {
     }
 
@@ -150,5 +162,21 @@ public class SessionResponse {
 
     public void setExplosionTriggered(boolean explosionTriggered) {
         this.explosionTriggered = explosionTriggered;
+    }
+
+    public boolean isKaboomWarning() {
+        return kaboomWarning;
+    }
+
+    public void setKaboomWarning(boolean kaboomWarning) {
+        this.kaboomWarning = kaboomWarning;
+    }
+
+    public int getRewardEarned() {
+        return rewardEarned;
+    }
+
+    public void setRewardEarned(int rewardEarned) {
+        this.rewardEarned = rewardEarned;
     }
 }

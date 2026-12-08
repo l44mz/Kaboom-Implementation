@@ -1145,7 +1145,10 @@ class FocusSessionServiceTest {
         );
 
         assertEquals(4, session.getDistractionCount());
-        assertTrue(session.isExplosionTriggered());
+        // The 4th distraction starts the 3-second warning; no KABOOM yet.
+        assertNotNull(session.getKaboomWarningAt());
+        assertFalse(session.isExplosionTriggered());
+        assertEquals(FocusSession.SessionStatus.active, session.getStatus());
     }
 
     @Test
@@ -1181,7 +1184,119 @@ class FocusSessionServiceTest {
         );
 
         assertEquals(2, session.getAwayCount());
+        // The 2nd away starts the 3-second warning; no KABOOM yet.
+        assertNotNull(session.getKaboomWarningAt());
+        assertFalse(session.isExplosionTriggered());
+    }
+
+    // ---------- KABOOM warning ----------
+
+    /** An active session whose user has already been away once and is back. */
+    private FocusSession sessionAwayOnce(UUID robotId, UUID sessionId, User user) {
+        Robot robot = robotOwnedBy(robotId, user);
+        FocusSession session = sessionWithRobot(user, robot, FocusSession.SessionStatus.active);
+        session.setAwayCount(1);
+        session.setCurrentState(FocusState.FOCUSED);
+        session.setLastSequenceNumber(1);
+        when(focusSessionRepository.findByIdForUpdate(sessionId))
+                .thenReturn(Optional.of(session));
+        return session;
+    }
+
+    @Test
+    void recordState_secondAway_startsWarningWithoutExploding() {
+        UUID robotId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        FocusSession session = sessionAwayOnce(robotId, sessionId, userWithId(UUID.randomUUID()));
+
+        FocusStateResponse response = focusSessionService.recordState(
+                robotId, stateRequest(sessionId, FocusState.AWAY, 2));
+
+        assertTrue(response.kaboomWarning());
+        assertFalse(response.explosionTriggered());
+        assertEquals("active", response.status());
+    }
+
+    @Test
+    void recordState_focusedWithinWarning_cancelsKaboom() {
+        UUID robotId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        FocusSession session = sessionAwayOnce(robotId, sessionId, userWithId(UUID.randomUUID()));
+
+        focusSessionService.recordState(robotId, stateRequest(sessionId, FocusState.AWAY, 2));
+        FocusStateResponse response = focusSessionService.recordState(
+                robotId, stateRequest(sessionId, FocusState.FOCUSED, 3));
+
+        assertFalse(response.kaboomWarning());
+        assertFalse(response.explosionTriggered());
+        assertNull(session.getKaboomWarningAt());
+        assertEquals(FocusSession.SessionStatus.active, session.getStatus());
+
+        // The next slip warns again.
+        FocusStateResponse again = focusSessionService.recordState(
+                robotId, stateRequest(sessionId, FocusState.AWAY, 4));
+        assertTrue(again.kaboomWarning());
+    }
+
+    @Test
+    void recordState_afterWarningRunsOut_explodesAndEndsSessionWithCoins() {
+        UUID robotId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        User user = userWithId(UUID.randomUUID());
+        when(user.getCoins()).thenReturn(10);
+        FocusSession session = sessionAwayOnce(robotId, sessionId, user);
+        session.setFocusedSeconds(5 * 60);
+
+        focusSessionService.recordState(robotId, stateRequest(sessionId, FocusState.AWAY, 2));
+        session.setKaboomWarningAt(LocalDateTime.now().minusSeconds(4)); // 3 s went by
+
+        FocusStateResponse response = focusSessionService.recordState(
+                robotId, stateRequest(sessionId, FocusState.AWAY, 3));
+
+        assertTrue(response.explosionTriggered());
+        assertFalse(response.kaboomWarning());
+        assertEquals("completed", response.status());
+        assertEquals(FocusSession.SessionStatus.completed, session.getStatus());
+        assertEquals(5, session.getRewardEarned());
+        verify(user).setCoins(15);
+    }
+
+    @Test
+    void explodeIfWarningOver_endsSessionWhenNoReportArrives() {
+        UUID robotId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        User user = userWithId(UUID.randomUUID());
+        FocusSession session = sessionAwayOnce(robotId, sessionId, user);
+
+        focusSessionService.recordState(robotId, stateRequest(sessionId, FocusState.AWAY, 2));
+
+        focusSessionService.explodeIfWarningOver(sessionId); // still inside the 3 s
+        assertFalse(session.isExplosionTriggered());
+
+        session.setKaboomWarningAt(LocalDateTime.now().minusSeconds(4));
+        focusSessionService.explodeIfWarningOver(sessionId);
+
         assertTrue(session.isExplosionTriggered());
+        assertEquals(FocusSession.SessionStatus.completed, session.getStatus());
+        assertNull(session.getKaboomWarningAt());
+    }
+
+    @Test
+    void pauseSession_clearsRunningWarning() {
+        UUID robotId = UUID.randomUUID();
+        UUID sessionId = UUID.randomUUID();
+        UUID userId = UUID.randomUUID();
+        FocusSession session = sessionAwayOnce(robotId, sessionId, userWithId(userId));
+
+        focusSessionService.recordState(robotId, stateRequest(sessionId, FocusState.AWAY, 2));
+        assertNotNull(session.getKaboomWarningAt());
+
+        when(focusSessionRepository.findById(sessionId)).thenReturn(Optional.of(session));
+        saveReturnsArgument();
+        focusSessionService.pauseSession(userId, sessionId);
+
+        assertNull(session.getKaboomWarningAt());
+        assertEquals(FocusSession.SessionStatus.paused, session.getStatus());
     }
 
     @Test
