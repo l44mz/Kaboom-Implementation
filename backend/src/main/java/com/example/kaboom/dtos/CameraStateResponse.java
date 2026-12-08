@@ -6,4 +6,8 @@ public record CameraStateResponse(
         String message,
         FocusState currentState,
         Long sequenceNumber,
-        boolean explosionTriggered) {}
+        boolean explosionTriggered,
+        // true during the 3-second warning before the KABOOM
+        boolean kaboomWarning,
+        // active, paused or completed (completed right after a KABOOM)
+        String status) {}

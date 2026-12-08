@@ -34,7 +34,7 @@ Without the robot, the phone camera does the same job: the app watches the user'
 - Focus sessions: choose 10 to 60 minutes, start, pause, resume, end early. A session can't start until the user picks the robot or the phone camera
 - Live focus state: Focused, Distracted, Away
 - Phone camera mode: the front camera in the Android and iOS app (ML Kit), or the browser camera on the website (MediaPipe). The timer starts only once the camera sees the user's face
-- Sparky explodes when the user goes away twice (or is distracted four times) in a session
+- KABOOM: going away twice (or getting distracted four times) in a session starts a 3-second countdown on the app and the robot. Back in focus in time saves Sparky; otherwise Sparky explodes, the session ends, and the coins earned so far still count
 - Coins: 1 per focused minute, up to 30 per session; session summary and history (day, week, month)
 - Shop: buy designs for Sparky (the "By Holberton" collection) and equip them. A design with a picture becomes Sparky's whole face
 - Admin dashboard: overview (total users, sessions today, robots online, store products) and products (add with a picture, edit, show or hide, delete; a product someone bought can only be hidden)

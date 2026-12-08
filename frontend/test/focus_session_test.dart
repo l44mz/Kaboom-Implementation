@@ -2,25 +2,39 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:kaboom_app/core/router/app_router.dart';
 import 'package:kaboom_app/core/network/api_client.dart';
 import 'package:kaboom_app/core/storage/token_storage.dart';
 import 'package:kaboom_app/features/session/models/focus_session.dart';
 import 'package:kaboom_app/features/session/models/focus_state.dart';
 import 'package:kaboom_app/features/session/models/session_clock.dart';
+import 'package:kaboom_app/features/session/models/session_result.dart';
+import 'package:kaboom_app/features/session/models/session_update.dart';
 import 'package:kaboom_app/features/session/screens/focus_session_screen.dart';
 import 'package:kaboom_app/features/session/services/camera_session_service.dart';
 import 'package:kaboom_app/features/session/services/session_service.dart';
+import 'package:kaboom_app/features/session/widgets/kaboom_effects.dart';
 
 /// A camera-mode service that never calls the network. It writes down every call
-/// in order, can hold the pause call until the test lets it finish, and answers
-/// "Sparky exploded" once [explodeOnAway] Away states were sent.
+/// in order and can hold the pause call until the test lets it finish.
+///
+/// It plays the backend's KABOOM rule: the [warnOnAway]th Away starts the warning,
+/// Focused cancels it, and the 3rd "still here" message during the warning
+/// (the app sends one every second) is the explosion: 3 seconds went by.
 class FakeCameraService extends CameraSessionService {
-  FakeCameraService({this.explodeOnAway = 99}) : super(ApiClient(TokenStorage()));
+  FakeCameraService({this.warnOnAway = 99}) : super(ApiClient(TokenStorage()));
 
-  final int explodeOnAway;
+  final int warnOnAway;
   final calls = <String>[];
   Completer<void>? holdPause;
   int _awaySent = 0;
+  bool _warning = false;
+  int _warningChecks = 0;
+  bool _exploded = false;
+
+  /// The coins the backend gives when the session ends.
+  static const coins = 7;
 
   @override
   Future<void> pauseSession(String sessionId) async {
@@ -38,15 +52,42 @@ class FakeCameraService extends CameraSessionService {
   Future<int> endSession(String sessionId) async => 0;
 
   @override
-  Future<bool> sendState(
+  Future<SessionUpdate> getUpdate(String sessionId) async => SessionUpdate(
+        exploded: _exploded,
+        status: _exploded ? 'completed' : 'active',
+        rewardEarned: _exploded ? coins : 0,
+      );
+
+  @override
+  Future<SessionUpdate> sendState(
     String sessionId, {
     required FocusState state,
     required int sequence,
     bool heartbeat = false,
   }) async {
-    calls.add('state ${state.name}');
-    if (state == FocusState.away && !heartbeat) _awaySent++;
-    return _awaySent >= explodeOnAway;
+    calls.add(heartbeat ? 'heartbeat ${state.name}' : 'state ${state.name}');
+    if (_exploded) {
+      // The session is already over.
+    } else if (_warning && heartbeat && state != FocusState.focused) {
+      if (++_warningChecks >= 3) {
+        _warning = false;
+        _exploded = true; // 3 seconds went by: KABOOM
+      }
+    } else if (state == FocusState.focused) {
+      _warning = false; // saved in time
+    } else if (state == FocusState.away && !heartbeat) {
+      _awaySent++;
+      if (_awaySent >= warnOnAway) {
+        _warning = true;
+        _warningChecks = 0;
+      }
+    }
+    return SessionUpdate(
+      state: state,
+      kaboomWarning: _warning,
+      exploded: _exploded,
+      status: 'active', // the coins come from getUpdate
+    );
   }
 }
 
@@ -288,31 +329,155 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets("Sparky's explosion waits for the user to come back", (tester) async {
-      final (service, camera) = await open(tester, FakeCameraService(explodeOnAway: 2));
-      const kaboom = 'KABOOM! Too many distractions. Back to work!';
+    testWidgets('the 2nd Away starts a 3-2-1 warning; Focused saves Sparky',
+        (tester) async {
+      final (service, camera) = await open(tester, FakeCameraService(warnOnAway: 2));
 
       camera.add(FocusState.focused);
       await tester.pump();
-      for (final state in [FocusState.away, FocusState.focused, FocusState.away]) {
+      camera.add(FocusState.away);
+      await tester.pump();
+      expect(find.text('Focus now to save Sparky!'), findsNothing);
+
+      camera.add(FocusState.focused);
+      await tester.pump();
+      camera.add(FocusState.away); // the 2nd Away
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Focus now to save Sparky!'), findsOneWidget);
+      expect(find.text('3'), findsOneWidget);
+
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(find.text('2'), findsOneWidget);
+
+      // Back in time: no KABOOM.
+      camera.add(FocusState.focused);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Focus now to save Sparky!'), findsNothing);
+      expect(find.byType(KaboomExplosion), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+
+  group('KABOOM ends the session', () {
+    /// Opens the session screen inside a router, so the summary can open after it.
+    Future<void> openWithRouter(WidgetTester tester, Widget screen) async {
+      tester.view.physicalSize = const Size(402, 874);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final router = GoRouter(
+        initialLocation: '/session',
+        routes: [
+          GoRoute(path: '/session', builder: (_, _) => screen),
+          GoRoute(
+            path: AppRoutes.sessionComplete,
+            builder: (_, state) {
+              final result = state.extra! as SessionResult;
+              return Text('summary: ${result.coinsEarned} coins, '
+                  'exploded ${result.exploded}');
+            },
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+      await tester.pump();
+    }
+
+    /// Lets the explosion play to the end (about 5.5 seconds).
+    Future<void> playExplosion(WidgetTester tester) async {
+      for (var i = 0; i < 14; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+    }
+
+    testWidgets('camera: still away after the warning, Sparky explodes',
+        (tester) async {
+      final service = FakeCameraService(warnOnAway: 2);
+      final camera = StreamController<FocusState>();
+      addTearDown(camera.close);
+      await openWithRouter(
+        tester,
+        FocusSessionScreen(
+          session: FocusSession(
+            id: 'cam-3',
+            plannedDurationSeconds: 900,
+            startTime: DateTime.now(),
+            status: 'active',
+            source: FocusSession.cameraSource,
+          ),
+          states: camera.stream,
+          service: service,
+        ),
+      );
+
+      for (final state in [
+        FocusState.focused,
+        FocusState.away,
+        FocusState.focused,
+        FocusState.away,
+      ]) {
         camera.add(state);
         await tester.pump();
       }
-      expect(service.calls.where((c) => c == 'state away').length, 2);
-      expect(find.text(kaboom), findsOneWidget);
-
-      // Still away after more than 5 seconds: the explosion stays on screen for
-      // when they look back. (The screen reads the real clock, so this really waits.)
-      await tester.runAsync(() => Future<void>.delayed(const Duration(seconds: 6)));
-      await tester.pump(const Duration(seconds: 1));
-      expect(find.text(kaboom), findsOneWidget);
-
-      // Back: they see it now (for 5 more seconds).
-      camera.add(FocusState.focused);
       await tester.pump();
-      expect(find.text(kaboom), findsOneWidget);
+      expect(find.text('Focus now to save Sparky!'), findsOneWidget);
 
-      await tester.pumpWidget(const SizedBox());
+      // Still away: the app asks the backend every second; after 3 seconds, KABOOM.
+      for (var second = 0; second < 3; second++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pump();
+      expect(service.calls, contains('heartbeat away'));
+      expect(find.byType(KaboomExplosion), findsOneWidget);
+      expect(find.text('Focus now to save Sparky!'), findsNothing);
+
+      // The explosion plays, then the summary opens with the backend's coins.
+      await tester.pump(const Duration(seconds: 3));
+      expect(find.text('Sparky exploded! The session is over.'), findsOneWidget);
+      await playExplosion(tester);
+      expect(find.text('summary: ${FakeCameraService.coins} coins, exploded true'),
+          findsOneWidget);
+    });
+
+    testWidgets('robot: the warning, then the explosion, then the summary',
+        (tester) async {
+      final updates = StreamController<SessionUpdate>();
+      addTearDown(updates.close);
+      await openWithRouter(
+        tester,
+        FocusSessionScreen(
+          session: FocusSession(
+            id: 'robot-1',
+            plannedDurationSeconds: 1500,
+            startTime: DateTime.now(),
+            status: 'active',
+          ),
+          updates: updates.stream,
+          service: FakeSessionService(),
+        ),
+      );
+
+      updates.add(const SessionUpdate(state: FocusState.away, kaboomWarning: true));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Focus now to save Sparky!'), findsOneWidget);
+      expect(find.text('Focus now or Sparky explodes!'), findsOneWidget);
+
+      updates.add(const SessionUpdate(
+        state: FocusState.away,
+        exploded: true,
+        status: 'completed',
+        rewardEarned: 4,
+      ));
+      await tester.pump();
+      await tester.pump();
+      expect(find.byType(KaboomExplosion), findsOneWidget);
+
+      await playExplosion(tester);
+      expect(find.text('summary: 4 coins, exploded true'), findsOneWidget);
     });
   });
 }

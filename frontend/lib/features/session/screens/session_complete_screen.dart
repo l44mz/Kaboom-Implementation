@@ -20,6 +20,8 @@ class SessionCompleteScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final result = this.result;
+    // Sparky exploded (KABOOM): no party, but the coins earned still count.
+    final exploded = result?.exploded ?? false;
 
     return Scaffold(
       appBar: AppBar(
@@ -31,25 +33,27 @@ class SessionCompleteScreen extends StatelessWidget {
       drawer: const AppDrawer(),
       body: Stack(
         children: [
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: CustomPaint(size: Size(401, 260), painter: _ConfettiPainter()),
-          ),
+          if (!exploded)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              child: CustomPaint(size: Size(401, 260), painter: _ConfettiPainter()),
+            ),
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(32, 40, 32, 40),
               child: Column(
                 children: [
-                  const RobotFace(
-                    expression: RobotExpression.happy,
+                  RobotFace(
+                    expression:
+                        exploded ? RobotExpression.kaboom : RobotExpression.happy,
                     width: 228,
                     glow: true,
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    'Good Job!'.tr,
+                    exploded ? 'KABOOM! Sparky exploded'.tr : 'Good Job!'.tr,
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
@@ -58,9 +62,12 @@ class SessionCompleteScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    result != null && result.endedEarly
-                        ? 'Session ended early'.tr
-                        : 'Focus Session Summary'.tr,
+                    exploded
+                        ? 'Too many distractions ended the session. Your coins still count.'.tr
+                        : result != null && result.endedEarly
+                            ? 'Session ended early'.tr
+                            : 'Focus Session Summary'.tr,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 14, color: AppColors.textMuted),
                   ),
                   const SizedBox(height: 18),
@@ -108,15 +115,16 @@ class SessionCompleteScreen extends StatelessWidget {
             ),
           ),
           // Confetti bursts once over the top of the screen. IgnorePointer lets taps through.
-          const Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 420,
-            child: IgnorePointer(
-              child: AppLottie(AppAnimation.confetti, repeat: false),
+          if (!exploded)
+            const Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: 420,
+              child: IgnorePointer(
+                child: AppLottie(AppAnimation.confetti, repeat: false),
+              ),
             ),
-          ),
         ],
       ),
     );

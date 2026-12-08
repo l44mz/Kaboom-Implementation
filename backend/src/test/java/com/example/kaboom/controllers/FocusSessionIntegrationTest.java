@@ -429,7 +429,37 @@ class FocusSessionIntegrationTest extends AbstractIntegrationTest {
         report(robot.getId(), id, FocusState.FOCUSED, 2);
         report(robot.getId(), id, FocusState.AWAY, 3);
 
-        assertTrue(focusSessionRepository.findById(id).orElseThrow().isExplosionTriggered());
+        // The 2nd away starts a 3-second warning; Sparky has not exploded yet.
+        FocusSession warned = focusSessionRepository.findById(id).orElseThrow();
+        assertNotNull(warned.getKaboomWarningAt());
+        assertFalse(warned.isExplosionTriggered());
+
+        // 3 seconds go by and the user is still away: KABOOM, and the session ends.
+        warned.setKaboomWarningAt(LocalDateTime.now().minusSeconds(4));
+        focusSessionRepository.save(warned);
+        report(robot.getId(), id, FocusState.AWAY, 4);
+
+        FocusSession exploded = focusSessionRepository.findById(id).orElseThrow();
+        assertTrue(exploded.isExplosionTriggered());
+        assertEquals(FocusSession.SessionStatus.completed, exploded.getStatus());
+    }
+
+    @Test
+    void shouldNotExplodeWhenBackInFocusDuringTheWarning() {
+
+        String email = registerUser();
+        Robot robot = createRobot(email);
+        UUID id = sessionId(start(login(email)));
+
+        report(robot.getId(), id, FocusState.AWAY, 1);
+        report(robot.getId(), id, FocusState.FOCUSED, 2);
+        report(robot.getId(), id, FocusState.AWAY, 3);
+        report(robot.getId(), id, FocusState.FOCUSED, 4);
+
+        FocusSession session = focusSessionRepository.findById(id).orElseThrow();
+        assertNull(session.getKaboomWarningAt());
+        assertFalse(session.isExplosionTriggered());
+        assertEquals(FocusSession.SessionStatus.active, session.getStatus());
     }
 
     @Test
